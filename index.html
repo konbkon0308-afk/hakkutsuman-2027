@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="data:," />
+<title>発掘マン go on 2027へ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+--amber:#f5a623; --amber2:#ffcf5c; --ink:#1c1710; --panel:rgba(24,19,12,.92);
+--panel2:rgba(38,30,18,.96); --line:#6b5322; --txt:#fff6e3; --sub:#d8c9a3;
+--green:#7ed957; --red:#ff6b5e; --cyan:#4fd8e8; --pink:#ff9ecb;
+color-scheme: dark;
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{ height:100%;}
+body{
+margin:0; font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+background:#14100a; color:var(--txt); overflow:hidden;
+padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+user-select:none; -webkit-user-select:none; touch-action:none;
+}
+button{ font-family:inherit; min-height:44px; cursor:pointer;}
+input{ font-family:inherit;}
+/* ---------- version banner ---------- */
+.ver-banner{
+display:flex; align-items:center; gap:8px; justify-content:center;
+background:linear-gradient(90deg,#3a2a10,#5a421a,#3a2a10);
+color:var(--amber2); font-weight:800; font-size:13px; letter-spacing:.04em;
+padding:5px 10px; border-bottom:2px solid var(--line); white-space:nowrap;
+}
+.ver-banner.dot{ width:8px;height:8px;border-radius:50%;background:var(--green); box-shadow:0 0 6px var(--green);}
+/* ---------- slot screen ---------- */
+#slotScreen{ position:fixed; inset:0; overflow-y:auto; background:
+radial-gradient(120% 90% at 50% 0%, #4a3418 0%, #241a0c 55%, #120d06 100%); z-index:40;}
+.slot-wrap{ max-width:560px; margin:0 auto; padding:14px 14px 40px;}
+.game-title{ text-align:center; margin:18px 0 4px;}
+.game-title.big{ font-size:clamp(30px,8vw,46px); font-weight:800; line-height:1.15;
+color:var(--amber2); text-shadow:0 3px 0 #7a4d12, 0 6px 18px rgba(0,0,0,.6);}
+.game-title.sub{ color:var(--sub); font-size:14px; margin-top:6px;}
+.slot-head{ text-align:center; font-weight:800; font-size:18px; margin:20px 0 10px; color:var(--txt);}
+.slot-card{
+background:var(--panel2); border:2px solid var(--line); border-radius:16px;
+padding:14px; margin-bottom:12px; box-shadow:0 6px 18px rgba(0,0,0,.45);
+}
+.slot-card.sc-top{ display:flex; align-items:center; gap:10px;}
+.slime-face{ width:52px; height:46px; border-radius:50% 50% 46% 46%; position:relative; flex:none;
+box-shadow:inset -6px -8px 0 rgba(0,0,0,.12), inset 6px 8px 0 rgba(255,255,255,.25);}
+.slime-face::before,.slime-face::after{ content:""; position:absolute; top:18px; width:7px; height:10px;
+border-radius:50%; background:#20301a;}
+.slime-face::before{ left:14px;}.slime-face::after{ right:14px;}
+.slime-face .mouth{ position:absolute; left:50%; top:27px; transform:translateX(-50%);
+width:17px; height:9px; border-bottom:4px solid #20301a; border-radius:0 0 14px 14px;}
+.sc-name{ font-size:19px; font-weight:800;}
+.sc-meta{ color:var(--sub); font-size:13px; margin-top:2px; line-height:1.5;}
+.sc-btns{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.btn{ border:2px solid var(--line); background:#4a3814; color:var(--txt); border-radius:12px;
+padding:8px 16px; font-weight:800; font-size:15px;}
+.btn:active{ transform:scale(.96);}
+.btn.primary{ background:linear-gradient(180deg,#ffb62e,#e8890c); color:#2a1a04; border-color:#8a5c10;
+box-shadow:0 3px 0 #7a4d12;}
+.btn.ghost{ background:transparent;}
+.btn.danger{ background:#5a2018; border-color:#8a3a2a; color:#ffd9d2;}
+.btn.big{ font-size:18px; padding:12px 22px; border-radius:14px; width:100%;}
+.btn:disabled{ opacity:.45;}
+.name-input{ width:100%; padding:12px; font-size:17px; border-radius:10px; border:2px solid var(--line);
+background:#171208; color:var(--txt); margin:8px 0;}
+.empty-note{ color:var(--sub); font-size:14px; padding:6px 0 2px;}
+.howto{ background:rgba(0,0,0,.3); border:1px dashed var(--line); border-radius:12px; padding:10px 14px;
+font-size:13px; color:var(--sub); line-height:1.7; margin-top:14px;}
+/* ---------- game screen ---------- */
+#gameScreen{ position:fixed; inset:0; display:none;}
+#gl{ position:absolute; inset:0;}
+#gl canvas{ display:block;}
+.hud{ position:absolute; pointer-events:none; z-index:5;}
+.hud.card{ background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:6px 10px;}
+#hudTL{ top:8px; left:8px;}
+#hudTL.depth{ font-size:24px; font-weight:800; color:var(--amber2); line-height:1;}
+#hudTL.layer{ font-size:12px; color:var(--sub); margin-top:3px;}
+#hudTL.best{ font-size:12px; color:var(--txt); margin-top:2px;}
+#hudTR{ top:8px; right:8px; text-align:right;}
+#hudTR.money{ font-size:19px; font-weight:800; color:#ffe27a;}
+#hudTR.bag{ font-size:13px; color:var(--sub); margin-top:2px;}
+#hudTR.batt{ font-size:12px; color:var(--cyan); margin-top:2px;}
+/* compass */
+#compass{ top:8px; left:50%; transform:translateX(-50%); width:min(300px,44vw); overflow:hidden;
+background:var(--panel); border:1.5px solid var(--line); border-radius:999px; height:30px; position:absolute;}
+#compassInner{ position:absolute; top:0; left:0; height:100%; white-space:nowrap; will-change:transform;}
+#compassInner span{ display:inline-block; width:60px; text-align:center; font-weight:800; font-size:14px; line-height:30px; color:var(--sub);}
+#compassInner span.main{ color:var(--amber2); font-size:16px;}
+#compassNeedle{ position:absolute; left:50%; top:0; transform:translateX(-50%); color:var(--red); font-size:11px; line-height:1;}
+/* target info */
+#targetInfo{ bottom:196px; left:50%; transform:translateX(-50%); text-align:center; font-size:13px;
+background:rgba(0,0,0,.55); padding:4px 12px; border-radius:999px; display:none;}
+#targetInfo.hpbar{ width:120px; height:6px; background:#000; border-radius:3px; margin:4px auto 0; overflow:hidden;}
+#targetInfo.hpbar i{ display:block; height:100%; background:var(--amber);}
+/* menu buttons */
+#menuBtns{ position:absolute; right:8px; top:110px; display:flex; flex-direction:column; gap:7px; z-index:6;}
+#menuBtns button{ pointer-events:auto; width:52px; height:52px; border-radius:14px; border:2px solid var(--line);
+background:var(--panel); color:var(--txt); font-size:11px; font-weight:800; line-height:1.15; padding:2px;}
+#menuBtns button:active{ transform:scale(.94);}
+#menuBtns button.ic{ font-size:19px; display:block;}
+/* joystick */
+#stickBase{ position:absolute; left:18px; bottom:calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+width:128px; height:128px; border-radius:50%; background:rgba(20,14,6,.45); border:2px solid rgba(245,166,35,.5); z-index:6; touch-action:none;}
+#stickKnob{ position:absolute; left:50%; top:50%; width:56px; height:56px; border-radius:50%;
+background:radial-gradient(circle at 35% 30%, #ffd98a, #e8890c); transform:translate(-50%,-50%);
+box-shadow:0 4px 10px rgba(0,0,0,.5); pointer-events:none;}
+/* action buttons */
+#actBtns{ position:absolute; right:14px; bottom:calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+z-index:6; display:flex; flex-direction:column; align-items:flex-end; gap:10px;}
+.act-row{ display:flex; gap:10px; align-items:flex-end;}
+.act-btn{ border-radius:50%; border:2.5px solid var(--line); background:var(--panel); color:var(--txt);
+font-weight:800; touch-action:none;}
+.act-btn:active,.act-btn.held{ transform:scale(.93); filter:brightness(1.35);}
+#btnDig{ width:96px; height:96px; font-size:19px; background:radial-gradient(circle at 35% 30%, #ffb62e, #c96a06); color:#2a1a04; border-color:#8a5c10;}
+#btnDigDown{ width:70px; height:70px; font-size:14px;}
+#btnJump{ width:70px; height:70px; font-size:14px;}
+#btnSurface{ border-radius:14px; height:46px; padding:0 14px; font-size:13px;}
+/* versus banner */
+#vsHud{ position:absolute; top:48px; left:50%; transform:translateX(-50%); z-index:5; display:none;
+background:var(--panel); border:2px solid var(--pink); border-radius:12px; padding:6px 14px; text-align:center; font-size:14px; font-weight:700;}
+/* toasts */
+#toasts{ position:absolute; top:120px; left:50%; transform:translateX(-50%); z-index:30; display:flex;
+flex-direction:column; gap:6px; align-items:center; pointer-events:none; width:max-content; max-width:92vw;}
+.toast{ background:var(--panel2); border:2px solid var(--amber); color:var(--txt); border-radius:12px;
+padding:8px 16px; font-weight:800; font-size:15px; box-shadow:0 6px 16px rgba(0,0,0,.5);
+animation:toastIn.25s ease-out; text-align:center;}
+.toast.good{ border-color:var(--green);}.toast.warn{ border-color:var(--red);}
+@keyframes toastIn{ from{ opacity:0; transform:translateY(-8px) scale(.95);} to{ opacity:1; transform:none;}}
+/* ---------- panels ---------- */
+.sheet{ position:fixed; inset:0; z-index:50; display:none; background:rgba(8,5,2,.66);}
+.sheet.open{ display:flex; align-items:flex-end; justify-content:center;}
+.sheet-box{ background:var(--panel2); width:100%; max-width:640px; max-height:88dvh; overflow-y:auto;
+border-radius:20px 20px 0 0; border:2px solid var(--line); border-bottom:none; padding:16px 16px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
+.sheet-box h2{ margin:2px 0 12px; font-size:20px; color:var(--amber2); display:flex; justify-content:space-between; align-items:center;}
+.sheet-box h2.x{ background:none; border:none; color:var(--sub); font-size:24px; min-height:40px; width:44px;}
+.shop-row{ display:flex; align-items:center; gap:10px; background:rgba(0,0,0,.28); border:1.5px solid #4a3a18;
+border-radius:12px; padding:10px; margin-bottom:8px;}
+.shop-row.grow{ flex:1; min-width:0;}
+.shop-row.nm{ font-weight:800; font-size:15px;}
+.shop-row.ds{ font-size:12px; color:var(--sub); margin-top:2px; line-height:1.45;}
+.shop-row.lv{ font-size:11px; color:var(--cyan); font-weight:800;}
+.price-btn{ flex:none; background:linear-gradient(180deg,#ffb62e,#e8890c); color:#2a1a04; border:2px solid #8a5c10;
+border-radius:10px; font-weight:800; padding:8px 10px; font-size:14px; min-width:96px;}
+.price-btn:disabled{ background:#4a4033; color:#9a8f7a; border-color:#5a5040;}
+.price-btn.maxed{ background:#2c4a22; color:#b8e8a0; border-color:#4a7a38;}
+.tabs{ display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;}
+.tabs button{ flex:1; min-width:70px; border-radius:10px; border:2px solid var(--line); background:#33270f; color:var(--sub); font-weight:800; padding:8px 4px; font-size:14px;}
+.tabs button.on{ background:var(--amber); color:#2a1a04;}
+/* zukan */
+.zukan-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:8px;}
+.zukan-cell{ background:rgba(0,0,0,.3); border:1.5px solid #4a3a18; border-radius:12px; padding:8px 6px; text-align:center;}
+.zukan-cell.gem{ width:30px; height:30px; margin:0 auto 5px; border-radius:8px; transform:rotate(45deg);
+box-shadow:inset -5px -5px 0 rgba(0,0,0,.25), inset 5px 5px 0 rgba(255,255,255,.3);}
+.zukan-cell.zn{ font-size:12px; font-weight:800; line-height:1.3;}
+.zukan-cell.zp{ font-size:11px; color:var(--amber2);}
+.zukan-cell.zc{ font-size:11px; color:var(--sub);}
+.zukan-cell.undisc{ opacity:.45;}.zukan-cell.undisc.zn{ color:var(--sub);}
+.zukan-cell.new{ border-color:var(--green); box-shadow:0 0 10px rgba(126,217,87,.5);}
+/* missions / achievements / records */
+.list-row{ background:rgba(0,0,0,.28); border:1.5px solid #4a3a18; border-radius:12px; padding:10px 12px; margin-bottom:8px;}
+.list-row.t{ font-weight:800; font-size:15px; display:flex; justify-content:space-between; gap:8px;}
+.list-row.d{ font-size:12.5px; color:var(--sub); margin-top:3px; line-height:1.5;}
+.list-row.bar{ height:8px; background:#000; border-radius:4px; margin-top:7px; overflow:hidden;}
+.list-row.bar i{ display:block; height:100%; background:linear-gradient(90deg,var(--amber),var(--amber2));}
+.list-row.done{ border-color:var(--green);}
+.list-row.locked{ opacity:.55;}
+.reward{ color:#ffe27a; font-weight:800; white-space:nowrap;}
+.stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.stat-cell{ background:rgba(0,0,0,.28); border:1.5px solid #4a3a18; border-radius:12px; padding:10px;}
+.stat-cell.k{ font-size:12px; color:var(--sub);}.stat-cell.v{ font-size:19px; font-weight:800; margin-top:2px;}
+/* online */
+.net-status{ text-align:center; padding:14px 10px; border-radius:14px; border:2px solid var(--line);
+background:rgba(0,0,0,.3); margin-bottom:12px;}
+.net-status.st-big{ font-size:22px; font-weight:800;}
+.net-status.st-sub{ font-size:13px; color:var(--sub); margin-top:4px; line-height:1.5;}
+.net-status.ok{ border-color:var(--green);}.net-status.wait{ border-color:var(--amber);}
+.room-code{ font-size:44px; font-weight:800; letter-spacing:.35em; color:var(--amber2); text-align:center;
+background:#000; border-radius:12px; padding:8px 0 8px.35em; margin:10px 0;}
+.code-input{ width:100%; text-align:center; font-size:32px; font-weight:800; letter-spacing:.3em; text-transform:uppercase;
+padding:10px; border-radius:12px; border:2px solid var(--line); background:#171208; color:var(--txt);}
+.mode-pick{ display:flex; gap:8px; margin:10px 0;}
+.mode-pick button{ flex:1; border-radius:12px; border:2px solid var(--line); background:#33270f; color:var(--sub);
+font-weight:800; padding:12px 6px; font-size:15px; line-height:1.4;}
+.mode-pick button.on{ background:var(--amber); color:#2a1a04;}
+.mode-pick button small{ display:block; font-size:11.5px; font-weight:700;}
+#netLog{ font-size:10.5px; color:#9a8f7a; background:rgba(0,0,0,.4); border-radius:8px; padding:6px 8px;
+height:86px; overflow-y:auto; line-height:1.55; font-family:monospace; white-space:pre-wrap; word-break:break-all;}
+.warn-box{ display:none; background:#5a2018; border:2px solid var(--red); color:#ffd9d2; border-radius:12px;
+padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-bottom:10px;}
+/* dialog */
+#dlg{ position:fixed; inset:0; z-index:80; display:none; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:20px;}
+#dlg.open{ display:flex;}
+.dlg-box{ background:var(--panel2); border:2px solid var(--line); border-radius:16px; padding:20px; max-width:400px; width:100%; text-align:center;}
+.dlg-box.dt{ font-size:18px; font-weight:800; margin-bottom:8px;}
+.dlg-box.dm{ font-size:14px; color:var(--sub); line-height:1.6; margin-bottom:16px;}
+.dlg-box.row{ display:flex; gap:8px;}.dlg-box.row button{ flex:1;}
+.sell-summary{ font-size:14px; line-height:1.8;}
+.sell-summary b{ color:#ffe27a;}
+@media (min-width:760px){
+.sheet-box{ border-radius:20px; margin-bottom:24px; border-bottom:2px solid var(--line);}
+.sheet.open{ align-items:center;}
+#targetInfo{ bottom:170px;}
+}
+@media (prefers-reduced-motion: reduce){.toast{ animation:none;}}
+</style>
+</head>
+<body>
+<!-- ================= SLOT SCREEN ================= -->
+<div id="slotScreen">
+<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 1</div>
+<div class="slot-wrap">
+<div class="game-title">
+<div class="big">発掘マン<br />go on 2027へ</div>
+<div class="sub">掘って、集めて、売って、強化して、もっと深くへ。</div>
+</div>
+<div class="slot-head">⛏️ セーブスロットを選んでね</div>
+<div id="slotList"></div>
+<div class="howto">
+<br />
+・左下スティックで移動、⛏️ボタンで前のブロック、⬇ボタンで足もとを掘るよ。<br />
+・鉱石を掘ったら地上にもどって売ろう。お金で道具を強化できるよ。<br />
+・PC： WASD/矢印キー移動、J/Z＝前を掘る、K/X＝下を掘る、Space＝ジャンプ、ドラッグでカメラ。<br />
+・セーブはスロットごとに自動保存（バックアップ付きで消えにくいよ）。
+</div>
+</div>
+</div>
+
+<!-- ================= GAME SCREEN ================= -->
+<div id="gameScreen">
+<div id="gl"></div>
+<div class="ver-banner" style="position:absolute;top:0;left:0;right:0;z-index:8;">
+<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 1
+</div>
+<div id="hudTL" class="hud" style="top:36px;">
+<div class="card">
+<div class="depth"><span id="depthNow">0</span>m</div>
+<div class="layer" id="layerName">表土層</div>
+<div class="best">最深記録 <span id="depthBest">0</span>m</div>
+</div>
+</div>
+<div id="compass" class="hud" style="top:36px;">
+<div id="compassInner"></div>
+<div id="compassNeedle">▼</div>
+</div>
+<div id="hudTR" class="hud" style="top:36px;">
+<div class="card">
+<div class="money">¥<span id="moneyNow">0</span></div>
+<div class="bag">🎒 <span id="bagNow">0</span>/<span id="bagCap">10</span></div>
+<div class="batt">🔦 <span id="battNow">100</span>%</div>
+</div>
+</div>
+<div id="vsHud"></div>
+<div id="targetInfo"><span id="targetName"></span><div class="hpbar"><i id="targetHp" style="width:100%"></i></div></div>
+<div id="menuBtns">
+<button id="mShop"><span class="ic">🏪</span>店</button>
+<button id="mMission"><span class="ic">📋</span>依頼</button>
+<button id="mZukan"><span class="ic">💎</span>図鑑</button>
+<button id="mRecord"><span class="ic">🏆</span>記録</button>
+<button id="mOnline"><span class="ic">🌐</span>通信</button>
+<button id="mHome"><span class="ic">🏠</span>帰る</button>
+</div>
+<div id="stickBase"><div id="stickKnob"></div></div>
+<div id="actBtns">
+<button class="act-btn" id="btnSurface">🏠 地上へ戻る</button>
+<div class="act-row">
+<button class="act-btn" id="btnJump">⬆<br />ジャンプ</button>
+<button class="act-btn" id="btnDigDown">⬇<br />下を掘る</button>
+<button class="act-btn" id="btnDig">⛏️<br />掘る</button>
+</div>
+</div>
+<div id="toasts"></div>
+</div>
+
+<!-- ================= SHOP SHEET ================= -->
+<div class="sheet" id="shopSheet">
+<div class="sheet-box">
+<h2>🏪 地上の店 <button class="x" data-close="shopSheet">✕</button></h2>
+<div id="sellArea"></div>
+<div class="tabs" id="shopTabs">
+<button data-tab="tool" class="on">⛏️ 道具</button>
+<button data-tab="bag">🎒 バッグ</button>
+<button data-tab="light">🔦 ライト</button>
+<button data-tab="boots">👢 ブーツ</button>
+</div>
+<div id="shopList"></div>
+</div>
+</div>
+
+<!-- ================= MISSION SHEET ================= -->
+<div class="sheet" id="missionSheet">
+<div class="sheet-box">
+<h2>📋 ミッション <button class="x" data-close="missionSheet">✕</button></h2>
+<div id="missionList"></div>
+</div>
+</div>
+
+<!-- ================= ZUKAN SHEET ================= -->
+<div class="sheet" id="zukanSheet">
+<div class="sheet-box">
+<h2>💎 鉱石図鑑 <span style="font-size:14px;color:var(--sub)" id="zukanCount"></span> <button class="x" data-close="zukanSheet">✕</button></h2>
+<div class="zukan-grid" id="zukanGrid"></div>
+</div>
+</div>
+
+<!-- ================= RECORD SHEET ================= -->
+<div class="sheet" id="recordSheet">
+<div class="sheet-box">
+<h2>🏆 記録・実績 <button class="x" data-close="recordSheet">✕</button></h2>
+<div class="stat-grid" id="statGrid"></div>
+<h2 style="margin-top:18px;font-size:17px;">到達マイルストーン</h2>
+<div id="mileList"></div>
+<h2 style="margin-top:18px;font-size:17px;">実績</h2>
+<div id="achList"></div>
+</div>
+</div>
+
+<!-- ================= ONLINE SHEET ================= -->
+<div class="sheet" id="onlineSheet">
+<div class="sheet-box">
+<h2>🌐 オンライン <button class="x" data-close="onlineSheet">✕</button></h2>
+<div class="warn-box" id="verWarn">⚠️ 相手とバージョンが違うみたい。切断はしないけど、うまく動かない時は両方ともページを開き直して、もう一度つないでね。</div>
+<div class="net-status wait" id="netStatus">
+<div class="st-big" id="netBig">未接続</div>
+<div class="st-sub" id="netSub">友達と一緒に掘ったり、深さ競争ができるよ。</div>
+</div>
+<div id="netHome">
+<div style="font-weight:800;margin-bottom:4px;">モードを選んでね</div>
+<div class="mode-pick" id="modePick">
+<button data-mode="coop" class="on">🤝 協力<small>同じ穴を2人で掘る</small></button>
+<button data-mode="versus">🏁 対戦<small>目標100m・制限時間5分の深さ競争</small></button>
+</div>
+<button class="btn primary big" id="btnHost">🏠 ルームを作る（コードを出す）</button>
+<div style="text-align:center;color:var(--sub);font-size:13px;margin:12px 0 6px;">― 友達のコードで入る ―</div>
+<input class="code-input" id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" />
+<button class="btn primary big" id="btnJoin" style="margin-top:10px;">🚪 ルームに参加する</button>
+</div>
+<div id="netRoom" style="display:none;">
+<div style="text-align:center;color:var(--sub);font-size:13px;">このコードを友達に教えてね</div>
+<div class="room-code" id="roomCodeView">----</div>
+<button class="btn big" id="btnResend">🔄 接続メッセージを再送する</button>
+<button class="btn danger big" id="btnLeave" style="margin-top:8px;">切断して戻る</button>
+</div>
+<div style="margin-top:14px;font-size:12px;color:var(--sub);">通信ログ</div>
+<div id="netLog"></div>
+</div>
+</div>
+
+<!-- ================= DIALOG ================= -->
+<div id="dlg">
+<div class="dlg-box">
+<div class="dt" id="dlgTitle"></div>
+<div class="dm" id="dlgMsg"></div>
+<div class="row">
+<button class="btn ghost" id="dlgCancel">やめる</button>
+<button class="btn danger" id="dlgOk">OK</button>
+</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+    'use strict';
+    /* Three.js が読み込めなかった環境でもスロット画面が死なないよう最小スタブを用意する。
+       ゲーム開始時は THREE_OK で判定し、読み込み失敗を正直に伝える。 */
+    var THREE_OK = (typeof THREE !== 'undefined' && !!THREE.WebGLRenderer);
+    if(!THREE_OK){
+      window.THREE = {
+        Vector3: function(x,y,z){ this.x=x||0; this.y=y||0; this.z=z||0;
+          this.set=function(a,b,c){ this.x=a; this.y=b; this.z=c; return this; };
+          this.copy=function(v){ this.x=v.x; this.y=v.y; this.z=v.z; return this; }; },
+        Color: function(){ this.setHex=function(){ return this; }; this.copy=function(){ return this; }; }
+      };
+    }
+    /* ============================================================
+       発掘マン go on 2027へ  バージョン 1
+       掘る→集める→売る→強化する→もっと深く。王道ループのみ。
+       ============================================================ */
+    var GAME_VERSION = '1';
+    var $ = function(id){ return document.getElementById(id); };
+    var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
+    var fmt = function(n){ return Math.floor(n).toLocaleString('ja-JP'); };
+    function hash3(x,y,z,seed){
+      var h = (seed|0) ^ Math.imul(x|0,374761393) ^ Math.imul(y|0,668265263) ^ Math.imul(z|0,2246822519);
+      h = Math.imul(h ^ (h>>>13), 1274126177);
+      return ((h ^ (h>>>16))>>>0) / 4294967296;
+    }
+    function toast(msg, cls){
+      var t = document.createElement('div'); t.className = 'toast'+(cls?' '+cls:''); t.textContent = msg;
+      $('toasts').appendChild(t);
+      setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity .4s'; }, 2600);
+      setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 3100);
+    }
+    /* ---------------- sound (WebAudio, tiny synth) ---------------- */
+    var AC = null;
+    function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+    function beep(freq, dur, type, vol, slide){
+      var c = ac(); if(!c) return;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type||'square'; o.frequency.setValueAtTime(freq, c.currentTime);
+      if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide), c.currentTime+dur);
+      g.gain.setValueAtTime(vol||0.06, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+dur);
+      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur);
+    }
+    function noiseBurst(dur, vol){
+      var c = ac(); if(!c) return;
+      var len = Math.floor(c.sampleRate*dur), buf = c.createBuffer(1,len,c.sampleRate), d = buf.getChannelData(0);
+      for(var i=0;i<len;i++) d[i] = (Math.random()*2-1)*(1-i/len);
+      var s = c.createBufferSource(); s.buffer = buf;
+      var g = c.createGain(); g.gain.value = vol||0.12;
+      var f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.value = 900;
+      s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+    }
+    var SND = {
+      dig: function(){ noiseBurst(0.07, 0.10); },
+      breakB: function(){ noiseBurst(0.16, 0.16); beep(180,0.12,'triangle',0.08,-80); },
+      ore: function(){ beep(880,0.09,'sine',0.09); setTimeout(function(){beep(1320,0.12,'sine',0.09);},70); },
+      rare: function(){ [660,880,1100,1320].forEach(function(f,i){ setTimeout(function(){beep(f,0.14,'sine',0.1);}, i*80); }); },
+      sell: function(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){beep(f,0.12,'triangle',0.09);}, i*70); }); },
+      buy: function(){ beep(740,0.1,'triangle',0.09); setTimeout(function(){beep(990,0.14,'triangle',0.09);},80); },
+      ach: function(){ [784,988,1175].forEach(function(f,i){ setTimeout(function(){beep(f,0.16,'sine',0.1);}, i*90); }); },
+      jump: function(){ beep(300,0.12,'sine',0.05,240); },
+      click: function(){ beep(600,0.05,'square',0.04); }
+    };
+    /* ============================================================
+       DATA
+       ============================================================ */
+    var LAYERS = [
+      { name:'表土層',   from:0,   to:9,   hard:2,  col:0x8a6a42, col2:0x77582f },
+      { name:'土層',     from:10,  to:29,  hard:4,  col:0x74522f, col2:0x64452a },
+      { name:'岩盤層',   from:30,  to:59,  hard:8,  col:0x7d7a74, col2:0x6a6760 },
+      { name:'深岩層',   from:60,  to:99,  hard:14, col:0x585d66, col2:0x484c55 },
+      { name:'玄武岩層', from:100, to:149, hard:22, col:0x3f4249, col2:0x33363c },
+      { name:'深淵層',   from:150, to:219, hard:34, col:0x35334d, col2:0x2b2a40 },
+      { name:'マントル層',from:220, to:299, hard:52, col:0x59302a, col2:0x4a2822 },
+      { name:'コア層',   from:300, to:99999, hard:80, col:0x33262e, col2:0x2a1f27 }
+    ];
+    function layerAt(depth){ for(var i=0;i<LAYERS.length;i++){ if(depth>=LAYERS[i].from && depth<=LAYERS[i].to) return LAYERS[i]; } return LAYERS[LAYERS.length-1]; }
+    /* 鉱石 58種: [名前, 売値¥, 出現する深さfrom, to, 重み, 色] */
+    var ORES = [
+      ['小石',30,1,40,90,0x9a8f83],['石炭',60,2,80,80,0x35302b],['粘土',45,1,30,70,0xb08968],
+      ['銅鉱石',130,5,90,60,0xd07c46],['錫鉱石',160,8,70,45,0xb8bcc0],['琥珀',320,10,60,22,0xf0a824],
+      ['鉄鉱石',260,12,130,55,0xb0603f],['鉛鉱石',210,15,100,35,0x707c88],['亜鉛鉱石',300,18,110,32,0x9fb4a8],
+      ['石英',420,15,160,30,0xece8de],['蛍石',520,25,140,24,0x8fd8c6],['ローズクォーツ',620,18,120,20,0xf2a8bc],
+      ['硫黄',380,30,180,26,0xe8dc3c],['ヘマタイト',480,25,160,24,0x655058],['孔雀石',700,28,120,22,0x2fae72],
+      ['銀鉱石',850,40,200,26,0xdde3ea],['砂金',900,20,90,20,0xf5d76a],['ターコイズ',980,22,110,18,0x40ccc0],
+      ['シトリン',1100,35,150,16,0xf2c14e],['トパーズ',1250,45,190,16,0xf0b95a],['ニッケル鉱石',1500,45,190,18,0xb8c4b0],
+      ['ガーネット',1550,50,210,15,0xb02a3e],['アメジスト',1750,48,180,14,0x9166d8],['黒曜石',1900,60,260,18,0x2a2633],
+      ['金鉱石',2100,55,240,20,0xf5c82e],['ラピスラズリ',2400,60,200,12,0x2c4cb0],['マンガン',650,35,170,24,0x84607e],
+      ['コバルト鉱石',2900,70,240,12,0x2f56d8],['チタン鉱石',3300,85,280,11,0xc9ced6],['プラチナ',3600,65,260,14,0xe9edf4],
+      ['オパール',4300,70,230,10,0xd6def2],['アクアマリン',4600,75,250,10,0x6fd6dc],['サファイア',5200,80,280,11,0x2f55d8],
+      ['タングステン',5800,95,300,8,0x6d727c],['ウラン鉱石',6800,120,320,6,0x86e83e],['ルビー',8200,100,300,9,0xdc2040],
+      ['パラジウム',9800,140,340,6,0xdcd6c6],['エメラルド',10500,110,320,8,0x20b862],['タンザナイト',12800,130,330,7,0x5d52d8],
+      ['アレキサンドライト',15600,145,350,6,0x43a894],['隕鉄',18500,150,360,5,0x8d7a66],['月の石',22000,170,380,4,0xeaeaf4],
+      ['ダイヤモンド',26000,160,380,6,0xd8f2fc],['レッドベリル',34000,190,400,4,0xe8485e],['オスミウム',36000,220,450,2,0x7c88ba],
+      ['翡翠（ジェダイト）',38000,200,400,5,0x29b46e],['ベニトアイト',42000,210,420,4,0x3d72dc],['イリジウム',45000,240,470,2,0xeae2f4],
+      ['ムスグラバイト',55000,230,440,3,0x9373d8],['パイナイト',68000,250,460,3,0xb2603e],['グランディディエライト',82000,270,480,2,0x3fae9e],
+      ['深層結晶',90000,280,9999,3,0x86ecff],['マントルオパール',110000,300,9999,2,0xffb2e2],['レッドダイヤ',120000,300,9999,2,0xff4d63],
+      ['ブルーダイヤ',150000,320,9999,2,0x4d94ff],['コアダイヤ',200000,350,9999,1,0xfff2b0],['星屑鉱石',260000,380,9999,1,0xffe98a],
+      ['2027クリスタル',500000,420,9999,1,0xb4fff0]
+    ];
+    var ORE_TOTAL_W = 0; ORES.forEach(function(o){ ORE_TOTAL_W += o[4]; });
+    /* 掘る道具: [名前, 掘る力, 掘る間隔ms, 価格¥] */
+    var TOOLS = [
+      ['木のシャベル',1,420,0],['石のシャベル',2,400,800],['銅のツルハシ',3,370,2500],
+      ['鉄のツルハシ',5,340,6500],['鋼のツルハシ',7,310,16000],['強化ドリル',10,280,40000],
+      ['チタンドリル',14,250,98000],['ダイヤドリル',19,220,250000],['プラズマドリル',26,190,620000],
+      ['マグマカッター',35,160,1550000],['オリハルコンドリル',47,130,4200000],['星屑ドリル',62,100,12000000]
+    ];
+    var BAGS = [[10,0],[25,1200],[50,4500],[100,14000],[200,42000],[400,120000],[800,350000],[1600,1000000]];
+    var LIGHTS = [[6,0],[9,3000],[13,12000],[18,45000],[26,150000]];
+    var BATTS = [[90,0],[180,2500],[360,9000],[720,30000],[1500,90000]];
+    var BOOTS = [[1,0],[1.15,3500],[1.3,13000],[1.5,48000]];
+    /* ミッション: type: dig/depth/ore/earned/species  target, reward¥ */
+    var MISSIONS = [
+      { id:'m1',  t:'初めての発掘',     type:'dig',    target:10,      reward:300 },
+      { id:'m2',  t:'石炭ハンター',     type:'ore', ore:'石炭', target:10, reward:500 },
+      { id:'m3',  t:'深さ10m到達',     type:'depth',  target:10,      reward:600 },
+      { id:'m4',  t:'銅を集めよう',     type:'ore', ore:'銅鉱石', target:15, reward:900 },
+      { id:'m5',  t:'掘削100ブロック', type:'dig',    target:100,     reward:1200 },
+      { id:'m6',  t:'鉄を集めよう',     type:'ore', ore:'鉄鉱石', target:15, reward:1800 },
+      { id:'m7',  t:'深さ30m到達',     type:'depth',  target:30,      reward:2500 },
+      { id:'m8',  t:'累計売上¥10,000', type:'earned', target:10000,   reward:3000 },
+      { id:'m9',  t:'銀を集めよう',     type:'ore', ore:'銀鉱石', target:12, reward:4000 },
+      { id:'m10', t:'深さ60m到達',     type:'depth',  target:60,      reward:6000 },
+      { id:'m11', t:'金を集めよう',     type:'ore', ore:'金鉱石', target:10, reward:9000 },
+      { id:'m12', t:'掘削500ブロック', type:'dig',    target:500,     reward:12000 },
+      { id:'m13', t:'深さ100m到達',    type:'depth',  target:100,     reward:20000 },
+      { id:'m14', t:'サファイアを5個', type:'ore', ore:'サファイア', target:5, reward:30000 },
+      { id:'m15', t:'累計売上¥200,000',type:'earned', target:200000,  reward:40000 },
+      { id:'m16', t:'深さ200m到達',    type:'depth',  target:200,     reward:80000 },
+      { id:'m17', t:'ダイヤを3個',     type:'ore', ore:'ダイヤモンド', target:3, reward:120000 },
+      { id:'m18', t:'図鑑30種コンプ',  type:'species', target:30,     reward:150000 },
+      { id:'m19', t:'深さ300m到達',    type:'depth',  target:300,     reward:200000 },
+      { id:'m20', t:'深さ500m到達',    type:'depth',  target:500,     reward:1000000 }
+    ];
+    var MILESTONES = [10,25,50,75,100,150,200,250,300,400,500];
+    var ACHS = [
+      { id:'a1',  t:'初掘削',           check:function(s){ return s.stats.dug>=1; },        d:'ブロックを初めて掘った' },
+      { id:'a2',  t:'掘削職人',         check:function(s){ return s.stats.dug>=1000; },     d:'累計1,000ブロック掘削' },
+      { id:'a3',  t:'掘削マスター',     check:function(s){ return s.stats.dug>=5000; },     d:'累計5,000ブロック掘削' },
+      { id:'a4',  t:'深さ100m',         check:function(s){ return s.deepest>=100; },        d:'深さ100mに到達' },
+      { id:'a5',  t:'深淵到達者',       check:function(s){ return s.deepest>=150; },        d:'深淵層に到達' },
+      { id:'a6',  t:'マントル到達者',   check:function(s){ return s.deepest>=220; },        d:'マントル層に到達' },
+      { id:'a7',  t:'コア到達者',       check:function(s){ return s.deepest>=300; },        d:'コア層に到達' },
+      { id:'a8',  t:'売上¥100,000',     check:function(s){ return s.stats.earned>=100000; },d:'累計売上が¥100,000' },
+      { id:'a9',  t:'売上¥1,000,000',   check:function(s){ return s.stats.earned>=1000000; },d:'累計売上が¥1,000,000' },
+      { id:'a10', t:'図鑑コレクター',   check:function(s){ return speciesCount(s)>=20; },   d:'鉱石図鑑20種発見' },
+      { id:'a11', t:'図鑑マスター',     check:function(s){ return speciesCount(s)>=40; },   d:'鉱石図鑑40種発見' },
+      { id:'a12', t:'ダイヤハンター',   check:function(s){ return (s.zukan[oreIdx('ダイヤモンド')]||0)>=1; }, d:'ダイヤモンドを発掘' },
+      { id:'a13', t:'最強の道具',       check:function(s){ return s.tool>=TOOLS.length-1; }, d:'掘る道具を最終段階まで強化' },
+      { id:'a14', t:'伝説の発掘マン',   check:function(s){ return s.deepest>=500; },        d:'深さ500mに到達' }
+    ];
+    function oreIdx(name){ for(var i=0;i<ORES.length;i++) if(ORES[i][0]===name) return i; return -1; }
+    function speciesCount(s){ var n=0; for(var k in s.zukan) if(s.zukan[k]>0) n++; return n; }
+    /* ============================================================
+       SAVE SLOTS (localStorage + backup key, never wipe)
+       ============================================================ */
+    var SLOT_COLORS = [0x7ed957, 0xff9ecb, 0x4fd8e8];
+    var SLOT_COLOR_CSS = ['#7ed957','#ff9ecb','#4fd8e8'];
+    function slotKey(i){ return 'hakkutsu2027_slot'+i; }
+    function defaultSave(name, color){
+      return { v:1, name:name||'発掘マン', color:color, money:0,
+        tool:0, bagLv:0, lightLv:0, battLv:0, bootsLv:0,
+        bag:{}, zukan:{}, dug:[], deepest:0,
+        stats:{ dug:0, earned:0, sold:0, play:0 },
+        missionsDone:[], achs:[], seed:(Math.random()*1e9)|0,
+        createdAt:Date.now(), updatedAt:Date.now() };
+    }
+    function parseSave(str){
+      if(!str) return null;
+      try{ var o = JSON.parse(str); if(o && typeof o==='object' && o.stats && o.zukan) return o; }catch(e){}
+      return null;
+    }
+    function loadSlot(i){
+      var main = null, bak = null;
+      try{ main = parseSave(localStorage.getItem(slotKey(i))); }catch(e){}
+      if(main) return main;
+      try{ bak = parseSave(localStorage.getItem(slotKey(i)+'_bak')); }catch(e){}
+      if(bak){ try{ localStorage.setItem(slotKey(i), JSON.stringify(bak)); }catch(e){} return bak; }
+      return null;
+    }
+    function saveSlot(i, data){
+      if(!data) return;
+      data.updatedAt = Date.now();
+      try{
+        var prev = localStorage.getItem(slotKey(i));
+        if(prev) localStorage.setItem(slotKey(i)+'_bak', prev);
+        localStorage.setItem(slotKey(i), JSON.stringify(data));
+      }catch(e){ /* storage full etc: keep playing, never throw */ }
+    }
+    function deleteSlot(i){
+      try{ localStorage.removeItem(slotKey(i)); localStorage.removeItem(slotKey(i)+'_bak'); }catch(e){}
+    }
+    /* ---------------- dialog ---------------- */
+    var dlgCb = null;
+    function showDlg(title, msg, okLabel, cb){
+      $('dlgTitle').textContent = title; $('dlgMsg').textContent = msg;
+      $('dlgOk').textContent = okLabel || 'OK'; dlgCb = cb || null;
+      $('dlg').classList.add('open');
+    }
+    $('dlgCancel').addEventListener('click', function(){ $('dlg').classList.remove('open'); dlgCb=null; });
+    $('dlgOk').addEventListener('click', function(){ $('dlg').classList.remove('open'); var cb=dlgCb; dlgCb=null; if(cb) cb(); });
+    /* ---------------- slot screen ---------------- */
+    var curSlot = -1, S = null; // active save
+    function renderSlots(){
+      var wrap = $('slotList'); wrap.innerHTML = '';
+      for(var i=0;i<3;i++){
+        (function(i){
+          var d = loadSlot(i);
+          var card = document.createElement('div'); card.className='slot-card';
+          var face = '<div class="slime-face" style="background:'+(d?SLOT_COLOR_CSS[d.color!=null?d.color:i]:SLOT_COLOR_CSS[i])+'"><div class="mouth"></div></div>';
+          if(d){
+            card.innerHTML = '<div class="sc-top">'+face+'<div><div class="sc-name">'+escapeHtml(d.name)+'</div>'+
+              '<div class="sc-meta">最深記録 <b>'+fmt(d.deepest)+'m</b> ／ 所持金 <b>¥'+fmt(d.money)+'</b><br/>'+
+              '道具：'+TOOLS[d.tool||0][0]+' ／ 図鑑 '+speciesCount(d)+'/'+ORES.length+'種 ／ 累計掘削 '+fmt(d.stats.dug)+'個</div></div></div>'+
+              '<div class="sc-btns"><button class="btn primary" data-act="play">▶ つづきから</button>'+
+              '<button class="btn danger" data-act="del">削除</button></div>';
+          } else {
+            card.innerHTML = '<div class="sc-top">'+face+'<div><div class="sc-name">スロット '+(i+1)+'（空き）</div>'+
+              '<div class="sc-meta">新しい発掘マンを作って冒険をはじめよう</div></div></div>'+
+              '<input class="name-input" maxlength="10" placeholder="なまえ（例：はっくつ太郎）" />'+
+              '<div class="sc-btns"><button class="btn primary" data-act="new">✨ 新規作成してはじめる</button></div>';
+          }
+          wrap.appendChild(card);
+          card.querySelectorAll('button').forEach(function(b){
+            b.addEventListener('click', function(){
+              SND.click();
+              var act = b.getAttribute('data-act');
+              if(act==='play'){ startGame(i); }
+              else if(act==='new'){
+                var inp = card.querySelector('.name-input');
+                var nm = (inp && inp.value.trim()) || '発掘マン';
+                var ns = defaultSave(nm, i);
+                saveSlot(i, ns); startGame(i);
+              }
+              else if(act==='del'){
+                showDlg('スロットを削除', '「'+d.name+'」のセーブデータを削除しますか？\n最深 '+fmt(d.deepest)+'m ・ ¥'+fmt(d.money)+' の記録が消えます。', '削除する', function(){
+                  deleteSlot(i); renderSlots(); toast('スロットを削除しました');
+                });
+              }
+            });
+          });
+        })(i);
+      }
+    }
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    /* ============================================================
+       WORLD (voxel)
+       ============================================================ */
+    var WORLD_R = 14;             // x,z in [-14,14]
+    var WORLD_SEED = 2027;
+    var dugSet = new Set();       // "x,y,z" dug cells (current world)
+    var blockHp = {};             // session-only partial damage
+    function key3(x,y,z){ return x+','+y+','+z; }
+    function inWorld(x,z){ return x>=-WORLD_R && x<=WORLD_R && z>=-WORLD_R && z<=WORLD_R; }
+    function layerOfCell(y){ return layerAt(-y); }
+    var _oreTables = {};
+    function oreTable(depth){
+      var t = _oreTables[depth];
+      if(t) return t;
+      var list = [], total = 0, i, o;
+      for(i=0;i<ORES.length;i++){ o=ORES[i]; if(depth>=o[2] && depth<=o[3]){ list.push(i); total += o[4]; } }
+      t = { list:list, total:total }; _oreTables[depth] = t; return t;
+    }
+    /* returns: -1 bedrock, 0..57 ore idx, 100 = plain rock of layer */
+    function blockAt(x,y,z){
+      if(y>=0) return null;
+      if(!inWorld(x,z)) return -1;
+      if(y<=-560) return -1;
+      if(dugSet.has(key3(x,y,z))) return null;
+      var depth = -y;
+      var r = hash3(x,y,z,WORLD_SEED);
+      var T = oreTable(depth);
+      var pick = r * (T.total/0.16); // ~16% of cells hold ore
+      if(T.total>0 && pick < T.total){
+        var t = pick;
+        for(var j=0;j<T.list.length;j++){ var oi = T.list[j]; t -= ORES[oi][4]; if(t<0) return oi; }
+      }
+      return 100;
+    }
+    function blockHardness(b, y){
+      if(b===-1) return Infinity;
+      var base = layerOfCell(y).hard;
+      if(b>=0 && b<100) return Math.ceil(base*1.5)+2;
+      return base;
+    }
+    function blockName(b, y){
+      if(b===-1) return '岩盤（掘れない）';
+      if(b>=0 && b<100) return ORES[b][0];
+      return layerOfCell(y).name+'の岩';
+    }
+    var _c1 = null;
+    function blockColor(b, x,y,z){
+      if(!_c1) _c1 = new THREE.Color();
+      if(b===-1){ _c1.setHex(0x1c1a20); return _c1; }
+      if(b>=0 && b<100){ _c1.setHex(ORES[b][5]); return _c1; }
+      var L = layerOfCell(y);
+      _c1.setHex(hash3(x,y,z,777)<0.5 ? L.col : L.col2);
+      return _c1;
+    }
+    /* ============================================================
+       THREE setup
+       ============================================================ */
+    var renderer, scene, camera, worldMesh, hlBox, playerLight, ambLight, sunLight;
+    var WORLD_CAP = 0;
+    var playerMesh, partnerMesh = null, partnerName = '';
+    var particles = [];
+    var RENDER_R = 11, RENDER_UP = 5, RENDER_DOWN = 13;
+    var dummy = null, tmpColor = null;
+    function makeSlime(colorHex){
+      var g = new THREE.Group();
+      var mat = new THREE.MeshStandardMaterial({ color:colorHex, roughness:0.35, metalness:0.05, transparent:true, opacity:0.96 });
+      var body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), mat);
+      body.scale.set(1, 0.88, 1); body.position.y = 0.36; body.name='body';
+      g.add(body);
+      var shine = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10),
+        new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.55 }));
+      shine.position.set(-0.15, 0.58, 0.3); g.add(shine);
+      var eyeMat = new THREE.MeshBasicMaterial({ color:0x20301a });
+      [-0.15, 0.15].forEach(function(ex){
+        var w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshBasicMaterial({ color:0xffffff }));
+        w.position.set(ex, 0.44, 0.36); g.add(w);
+        var e = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), eyeMat);
+        e.position.set(ex, 0.44, 0.43); g.add(e);
+      });
+      var mouth = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 8, 16, Math.PI),
+        new THREE.MeshBasicMaterial({ color:0x20301a }));
+      mouth.position.set(0, 0.34, 0.4); mouth.rotation.z = Math.PI; g.add(mouth);
+      var cheekMat = new THREE.MeshBasicMaterial({ color:0xff9eb0, transparent:true, opacity:0.7 });
+      [-0.27, 0.27].forEach(function(cx){
+        var ch = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), cheekMat);
+        ch.position.set(cx, 0.33, 0.32); ch.scale.z = 0.5; g.add(ch);
+      });
+      return g;
+    }
+    function makeNameSprite(text, colorCss){
+      var cv = document.createElement('canvas'); cv.width=256; cv.height=64;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(28,8,200,44,14); else ctx.rect(28,8,200,44);
+      ctx.fill();
+      ctx.font='bold 30px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle = colorCss || '#ffffff'; ctx.fillText(text, 128, 31);
+      var tex = new THREE.CanvasTexture(cv);
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthTest:false }));
+      sp.scale.set(1.7, 0.42, 1); sp.position.y = 1.15;
+      return sp;
+    }
+    function initThree(){
+      var gl = $('gl');
+      renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+      renderer.setSize(gl.clientWidth, gl.clientHeight);
+      gl.appendChild(renderer.domElement);
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87b8e0);
+      scene.fog = new THREE.Fog(0x87b8e0, 18, 46);
+      camera = new THREE.PerspectiveCamera(62, gl.clientWidth/gl.clientHeight, 0.1, 200);
+      ambLight = new THREE.AmbientLight(0xffffff, 0.75); scene.add(ambLight);
+      sunLight = new THREE.DirectionalLight(0xfff2cc, 0.9); sunLight.position.set(6,12,4); scene.add(sunLight);
+      playerLight = new THREE.PointLight(0xffe9b0, 1.2, 7, 1.2); scene.add(playerLight);
+      var geo = new THREE.BoxGeometry(1,1,1);
+      var mat = new THREE.MeshStandardMaterial({ roughness:0.95, metalness:0.02 });
+      var cap = (RENDER_R*2+1)*(RENDER_R*2+1)*(RENDER_UP+RENDER_DOWN+1);
+      WORLD_CAP = cap;
+      worldMesh = new THREE.InstancedMesh(geo, mat, cap);
+      worldMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      worldMesh.frustumCulled = false;
+      scene.add(worldMesh);
+      hlBox = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04,1.04,1.04)),
+        new THREE.LineBasicMaterial({ color:0xffcf5c }));
+      hlBox.visible = false; scene.add(hlBox);
+      dummy = new THREE.Object3D(); tmpColor = new THREE.Color();
+      // surface dressing: grass rim + shop stall + sign (surface only, no gimmicks)
+      var grass = new THREE.Mesh(new THREE.BoxGeometry((WORLD_R*2+7), 0.5, (WORLD_R*2+7)),
+        new THREE.MeshStandardMaterial({ color:0x69a84f, roughness:1 }));
+      grass.position.set(0, 0.26, 0); grass.name='grass'; scene.add(grass);
+      var stall = new THREE.Group();
+      var wood = new THREE.MeshStandardMaterial({ color:0x8a5c2e, roughness:0.9 });
+      var counter = new THREE.Mesh(new THREE.BoxGeometry(2.4,1,1), wood); counter.position.y=0.5; stall.add(counter);
+      var roofM = new THREE.MeshStandardMaterial({ color:0xd84f35, roughness:0.8 });
+      var roof = new THREE.Mesh(new THREE.BoxGeometry(3,0.18,1.8), roofM); roof.position.y=2.3; stall.add(roof);
+      [[-1.3,-0.7],[1.3,-0.7],[-1.3,0.7],[1.3,0.7]].forEach(function(p){
+        var post = new THREE.Mesh(new THREE.BoxGeometry(0.14,2.3,0.14), wood);
+        post.position.set(p[0],1.15,p[1]); stall.add(post);
+      });
+      var sign = makeNameSprite('お店', '#ffcf5c'); sign.position.y = 2.9; sign.scale.set(2.2,0.55,1); stall.add(sign);
+      stall.position.set(4.5, 0.5, -4.5); scene.add(stall);
+      // a few decorative trees
+      for(var ti=0; ti<7; ti++){
+        var tr = new THREE.Group();
+        var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1,7), wood); trunk.position.y=0.5; tr.add(trunk);
+        var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.85,10,8), new THREE.MeshStandardMaterial({ color:0x4d8f3a, roughness:1 }));
+        leaf.position.y=1.5; leaf.scale.y=1.15; tr.add(leaf);
+        var a = hash3(ti,7,3,42)*Math.PI*2, rr = 9+hash3(ti,1,9,42)*5;
+        tr.position.set(Math.cos(a)*rr, 0.5, Math.sin(a)*rr); scene.add(tr);
+      }
+      window.addEventListener('resize', onResize);
+    }
+    function onResize(){
+      var gl = $('gl'); if(!renderer || !gl.clientWidth) return;
+      renderer.setSize(gl.clientWidth, gl.clientHeight);
+      camera.aspect = gl.clientWidth/gl.clientHeight; camera.updateProjectionMatrix();
+    }
+    var lastCenter = { x:1e9, y:1e9, z:1e9 };
+    function refreshWorld(force){
+      var cx = Math.floor(P.pos.x), cy = Math.floor(P.pos.y), cz = Math.floor(P.pos.z);
+      if(!force && cx===lastCenter.x && cy===lastCenter.y && cz===lastCenter.z) return;
+      lastCenter = { x:cx, y:cy, z:cz };
+      var n = 0, cap = WORLD_CAP;
+      for(var y=cy+RENDER_UP; y>=cy-RENDER_DOWN; y--){
+        for(var x=cx-RENDER_R; x<=cx+RENDER_R; x++){
+          for(var z=cz-RENDER_R; z<=cz+RENDER_R; z++){
+            var b = blockAt(x,y,z); if(b===null) continue;
+            // skip fully-buried blocks (all 6 neighbours solid) for perf
+            if(blockAt(x+1,y,z)!==null && blockAt(x-1,y,z)!==null && blockAt(x,y+1,z)!==null &&
+               blockAt(x,y-1,z)!==null && blockAt(x,y,z+1)!==null && blockAt(x,y,z-1)!==null) continue;
+            if(n>=cap) break;
+            dummy.position.set(x+0.5, y+0.5, z+0.5);
+            dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix();
+            worldMesh.setMatrixAt(n, dummy.matrix);
+            tmpColor.copy(blockColor(b,x,y,z));
+            if(b>=0 && b<100){ var pulse = 0.85 + 0.3*hash3(x,y,z,555); tmpColor.multiplyScalar(pulse); }
+            worldMesh.setColorAt(n, tmpColor);
+            n++;
+          }
+        }
+      }
+      worldMesh.count = n;
+      worldMesh.instanceMatrix.needsUpdate = true;
+      if(worldMesh.instanceColor) worldMesh.instanceColor.needsUpdate = true;
+    }
+    function spawnParticles(x,y,z,colorHex,big){
+      var c = new THREE.Color(colorHex);
+      var n = big? 16:8;
+      for(var i=0;i<n;i++){
+        if(particles.length>240) break;
+        var m = new THREE.Mesh(particleGeo, new THREE.MeshBasicMaterial({ color:c }));
+        m.position.set(x+0.5+(Math.random()-0.5)*0.5, y+0.5+(Math.random()-0.5)*0.5, z+0.5+(Math.random()-0.5)*0.5);
+        var s = 0.06+Math.random()*0.1; m.scale.set(s,s,s);
+        m.userData.v = new THREE.Vector3((Math.random()-0.5)*3.4, Math.random()*3.6+1.2, (Math.random()-0.5)*3.4);
+        m.userData.life = 0.55+Math.random()*0.25;
+        scene.add(m); particles.push(m);
+      }
+    }
+    var particleGeo = null;
+    function stepParticles(dt){
+      for(var i=particles.length-1;i>=0;i--){
+        var p = particles[i];
+        p.userData.life -= dt;
+        if(p.userData.life<=0){ scene.remove(p); p.material.dispose(); particles.splice(i,1); continue; }
+        p.userData.v.y -= 9*dt;
+        p.position.addScaledVector(p.userData.v, dt);
+        p.rotation.x += dt*5; p.rotation.y += dt*4;
+      }
+    }
+    /* ============================================================
+       PLAYER
+       ============================================================ */
+    var P = {
+      pos: new THREE.Vector3(0.5, 1.0, 6.5), vel: new THREE.Vector3(),
+      yaw: Math.PI, grounded:false, faceYaw: Math.PI,
+      squash: 0, digSquash: 0, walkT: 0, battery: 90, wasGrounded: true
+    };
+    var camYaw = Math.PI, camPitch = 0.42;
+    var keys = {};
+    var stick = { x:0, y:0, active:false };
+    var digHeld = { front:false, down:false };
+    var digTimer = 0, curTarget = null, curTargetKey = '';
+    function solidAt(x,y,z){ return blockAt(x,y,z)!==null; }
+    function collideAxis(axis){
+      var hw = 0.31, h = 0.78;
+      var minX = P.pos.x-hw, maxX = P.pos.x+hw, minZ = P.pos.z-hw, maxZ = P.pos.z+hw;
+      var minY = P.pos.y, maxY = P.pos.y+h;
+      var x0=Math.floor(minX), x1=Math.floor(maxX), y0=Math.floor(minY), y1=Math.floor(maxY), z0=Math.floor(minZ), z1=Math.floor(maxZ);
+      for(var y=y0;y<=y1;y++) for(var x=x0;x<=x1;x++) for(var z=z0;z<=z1;z++){
+        if(!solidAt(x,y,z)) continue;
+        if(axis==='x'){
+          P.pos.x = P.vel.x>0 ? x-hw-0.001 : x+1+hw+0.001; P.vel.x = 0;
+        } else if(axis==='z'){
+          P.pos.z = P.vel.z>0 ? z-hw-0.001 : z+1+hw+0.001; P.vel.z = 0;
+        } else if(axis==='y'){
+          if(P.vel.y<=0){ P.pos.y = y+1; P.grounded = true; }
+          else { P.pos.y = y-h-0.001; }
+          P.vel.y = 0;
+        }
+        minX = P.pos.x-hw; maxX = P.pos.x+hw; minZ = P.pos.z-hw; maxZ = P.pos.z+hw; minY = P.pos.y; maxY = P.pos.y+h;
+        x0=Math.floor(minX); x1=Math.floor(maxX); y0=Math.floor(minY); y1=Math.floor(maxY); z0=Math.floor(minZ); z1=Math.floor(maxZ);
+      }
+    }
+    function depthNow(){ return Math.max(0, Math.round(1.0 - P.pos.y)); }
+    function updatePlayer(dt){
+      var speed = 4.4 * BOOTS[S.bootsLv][0];
+      var ix = stick.x, iz = stick.y;
+      if(keys['KeyA']||keys['ArrowLeft']) ix -= 1;
+      if(keys['KeyD']||keys['ArrowRight']) ix += 1;
+      if(keys['KeyW']||keys['ArrowUp']) iz -= 1;
+      if(keys['KeyS']||keys['ArrowDown']) iz += 1;
+      var len = Math.hypot(ix,iz); if(len>1){ ix/=len; iz/=len; }
+      var sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+      // camera forward f=(sin,cos); screen-right = (-cos, sin) in xz
+      var mx = -cos*ix - sin*iz;
+      var mz =  sin*ix - cos*iz;
+      P.vel.x = mx*speed; P.vel.z = mz*speed;
+      if(Math.hypot(mx,mz)>0.12){
+        var targetYaw = Math.atan2(mx, mz);
+        var d = targetYaw - P.faceYaw;
+        while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2;
+        P.faceYaw += d * Math.min(1, dt*14);
+        P.walkT += dt*11;
+      }
+      P.vel.y -= 24*dt; if(P.vel.y<-30) P.vel.y=-30;
+      P.grounded = false;
+      P.pos.x += P.vel.x*dt; collideAxis('x');
+      P.pos.z += P.vel.z*dt; collideAxis('z');
+      P.pos.y += P.vel.y*dt; collideAxis('y');
+      if(P.pos.y < -555) { P.pos.y = -555; P.vel.y = 0; P.grounded = true; }
+      if(!P.wasGrounded && P.grounded){ P.squash = Math.min(0.35, P.squash+0.28); }
+      P.wasGrounded = P.grounded;
+      // squash & stretch
+      P.squash *= Math.pow(0.0001, dt); P.digSquash *= Math.pow(0.0001, dt);
+      var moving = Math.hypot(P.vel.x,P.vel.z)>0.4;
+      var bob = moving ? Math.abs(Math.sin(P.walkT))*0.16 : Math.sin(performance.now()*0.0022)*0.03;
+      var sq = clamp(P.squash + P.digSquash, -0.3, 0.45);
+      playerMesh.position.copy(P.pos);
+      playerMesh.rotation.y = P.faceYaw;
+      var body = playerMesh.getObjectByName('body');
+      if(body){
+        body.scale.set(1+sq*0.7+bob*0.25, 0.88-sq+bob*0.4, 1+sq*0.7+bob*0.25);
+        body.position.y = 0.36 + bob*0.35 - sq*0.15;
+      }
+      // battery & light
+      var dNow = depthNow();
+      if(dNow>0){ P.battery = Math.max(0, P.battery - dt); }
+      else { P.battery = BATTS[S.battLv][0]; }
+      var battFrac = P.battery / BATTS[S.battLv][0];
+      var lr = LIGHTS[S.lightLv][0];
+      playerLight.position.set(P.pos.x, P.pos.y+1.1, P.pos.z);
+      playerLight.distance = lr * (0.35 + 0.65*battFrac);
+      playerLight.intensity = 0.5 + 1.1*battFrac;
+      var depthDark = clamp(dNow/26, 0, 1);
+      ambLight.intensity = 0.75 - depthDark*0.52;
+      sunLight.intensity = 0.9 - depthDark*0.85;
+      var fogC = tmpColor.setHex(0x87b8e0).lerp(new THREE.Color(0x060505), depthDark);
+      scene.background.copy(fogC); scene.fog.color.copy(fogC);
+      scene.fog.near = 18 - depthDark*7; scene.fog.far = 46 - depthDark*20;
+      // camera follow
+      var cd = 6.4;
+      var cxp = P.pos.x - Math.sin(camYaw)*Math.cos(camPitch)*cd;
+      var czp = P.pos.z - Math.cos(camYaw)*Math.cos(camPitch)*cd;
+      var cyp = P.pos.y + 1.1 + Math.sin(camPitch)*cd;
+      camera.position.lerp(new THREE.Vector3(cxp, Math.max(cyp, P.pos.y+0.7), czp), 1-Math.pow(0.0001,dt));
+      camera.lookAt(P.pos.x, P.pos.y+0.75, P.pos.z);
+      // records (対戦ワールドでは記録を汚さない)
+      if(!vsWorld && dNow > S.deepest){
+        var prev = S.deepest; S.deepest = dNow;
+        MILESTONES.forEach(function(ms){ if(prev<ms && dNow>=ms){ toast('🎉 マイルストーン達成！ 深さ '+ms+'m 到達', 'good'); SND.ach(); } });
+        dirtySave = true;
+      }
+      checkMissions(); checkAchs();
+    }
+    /* ---------------- digging ---------------- */
+    function targetCell(down){
+      var fx = Math.floor(P.pos.x), fz = Math.floor(P.pos.z);
+      if(down) return { x:fx, y:Math.floor(P.pos.y)-1, z:fz };
+      var dx = Math.round(Math.sin(P.faceYaw)), dz = Math.round(Math.cos(P.faceYaw));
+      var y = Math.floor(P.pos.y);
+      if(!solidAt(fx+dx, y, fz+dz) && solidAt(fx+dx, y-1, fz+dz)) y = y-1;
+      return { x:fx+dx, y:y, z:fz+dz };
+    }
+    function tryDig(dt){
+      var down = digHeld.down, front = digHeld.front;
+      if(!down && !front){ curTarget=null; $('targetInfo').style.display='none'; return; }
+      var cell = targetCell(down);
+      var b = blockAt(cell.x, cell.y, cell.z);
+      curTarget = (b===null||b===-1) ? null : { cell:cell, b:b };
+      if(!curTarget){ $('targetInfo').style.display='none'; return; }
+      var k = key3(cell.x,cell.y,cell.z);
+      var hard = blockHardness(b, cell.y);
+      if(k!==curTargetKey){ curTargetKey = k; }
+      $('targetInfo').style.display='block';
+      $('targetName').textContent = blockName(b, cell.y);
+      var hp = (blockHp[k]!=null? blockHp[k] : hard);
+      $('targetHp').style.width = clamp(hp/hard*100,0,100)+'%';
+      digTimer -= dt*1000;
+      if(digTimer>0) return;
+      digTimer = TOOLS[S.tool][2];
+      hp -= TOOLS[S.tool][1];
+      P.digSquash = Math.min(0.4, P.digSquash+0.22);
+      SND.dig();
+      spawnParticles(cell.x, cell.y, cell.z, ORES[b]&&b<100? ORES[b][5] : layerOfCell(cell.y).col, false);
+      if(hp>0){ blockHp[k] = hp; return; }
+      delete blockHp[k];
+      breakBlock(cell.x, cell.y, cell.z, b, true);
+    }
+    function breakBlock(x,y,z,b,byMe){
+      var k = key3(x,y,z);
+      dugSet.add(k);
+      SND.breakB();
+      spawnParticles(x,y,z, b>=0&&b<100? ORES[b][5] : layerOfCell(y).col, true);
+      if(vsWorld){ refreshWorld(true); return; } // 対戦中は記録・収集に影響させない
+      if(mode==='solo' || (mode==='coop' && NET.role==='host')) syncDugToSave();
+      S.stats.dug++; dirtySave = true;
+      if(b>=0 && b<100){
+        collectOre(b);
+      }
+      refreshWorld(true);
+      if(mode==='coop'){
+        if(NET.role==='host') netSendCritical('dig', { x:x, y:y, z:z, b:b, by:'host' });
+        else if(byMe) netSendCritical('digreq', { x:x, y:y, z:z });
+      }
+    }
+    function collectOre(b){
+      var total = 0; for(var kk in S.bag) total += S.bag[kk];
+      var first = !S.zukan[b];
+      S.zukan[b] = (S.zukan[b]||0)+1;
+      if(total < BAGS[S.bagLv][0]){
+        S.bag[b] = (S.bag[b]||0)+1;
+        if(first){ toast('✨ 新発見！ '+ORES[b][0]+' を図鑑に登録', 'good'); }
+        else toast(ORES[b][0]+' をゲット（¥'+fmt(ORES[b][1])+'）');
+        if(ORES[b][1]>=5000) SND.rare(); else SND.ore();
+      } else {
+        toast('🎒 バッグがいっぱい！ 地上で売ろう', 'warn'); SND.ore();
+      }
+      dirtySave = true; updateHud();
+    }
+    function remoteBreak(x,y,z,b){
+      dugSet.add(key3(x,y,z));
+      spawnParticles(x,y,z, b>=0&&b<100? ORES[b][5] : layerOfCell(y).col, true);
+      SND.breakB();
+      refreshWorld(true);
+    }
+    /* ============================================================
+       MISSIONS / ACHIEVEMENTS
+       ============================================================ */
+    function missionProgress(m){
+      if(m.type==='dig') return S.stats.dug;
+      if(m.type==='depth') return S.deepest;
+      if(m.type==='earned') return S.stats.earned;
+      if(m.type==='species') return speciesCount(S);
+      if(m.type==='ore') return S.zukan[oreIdx(m.ore)]||0;
+      return 0;
+    }
+    function missionDesc(m){
+      if(m.type==='dig') return 'ブロックを累計 '+fmt(m.target)+' 個掘る';
+      if(m.type==='depth') return '深さ '+m.target+'m に到達する';
+      if(m.type==='earned') return '鉱石の累計売上が ¥'+fmt(m.target);
+      if(m.type==='species') return '鉱石図鑑で '+m.target+' 種類を発見する';
+      if(m.type==='ore') return m.ore+' を累計 '+m.target+' 個集める';
+      return '';
+    }
+    function checkMissions(){
+      if(!S) return;
+      var changed = false;
+      MISSIONS.forEach(function(m){
+        if(S.missionsDone.indexOf(m.id)>=0) return;
+        if(missionProgress(m) >= m.target){
+          S.missionsDone.push(m.id);
+          S.money += m.reward;
+          toast('📋 ミッション達成！「'+m.t+'」報酬 ¥'+fmt(m.reward), 'good');
+          SND.ach(); changed = true;
+        }
+      });
+      if(changed){ dirtySave = true; updateHud(); }
+    }
+    function checkAchs(){
+      if(!S) return;
+      ACHS.forEach(function(a){
+        if(S.achs.indexOf(a.id)<0 && a.check(S)){
+          S.achs.push(a.id);
+          toast('🏆 実績解除！「'+a.t+'」', 'good'); SND.ach(); dirtySave = true;
+        }
+      });
+    }
+    /* ============================================================
+       HUD / COMPASS
+       ============================================================ */
+    function updateHud(){
+      if(!S) return;
+      $('moneyNow').textContent = fmt(S.money);
+      var total = 0; for(var k in S.bag) total += S.bag[k];
+      $('bagNow').textContent = total; $('bagCap').textContent = BAGS[S.bagLv][0];
+    }
+    function updateHudFrame(){
+      var d = depthNow();
+      $('depthNow').textContent = d;
+      $('depthBest').textContent = fmt(S.deepest);
+      $('layerName').textContent = layerAt(Math.max(1,d)).name + '（深さ '+d+'m）';
+      $('battNow').textContent = Math.round(P.battery / BATTS[S.battLv][0] * 100);
+    }
+    function buildCompass(){
+      var inner = $('compassInner'); inner.innerHTML='';
+      var labels = ['N','北東','E','南東','S','南西','W','北西'];
+      for(var rep=0; rep<3; rep++) for(var i=0;i<8;i++){
+        var s = document.createElement('span');
+        s.textContent = labels[i];
+        if(i%2===0) s.className='main';
+        inner.appendChild(s);
+      }
+    }
+    function updateCompass(){
+      // view dir f=(sin(camYaw), cos(camYaw)); north = -Z. heading deg clockwise from north.
+      var deg = (Math.atan2(Math.sin(camYaw), -Math.cos(camYaw)) * 180/Math.PI + 360) % 360;
+      var px = (deg/360)*480;
+      $('compassInner').style.transform = 'translateX('+(-(480 + px) + 150 - 30)+'px)';
+    }
+    /* ============================================================
+       CONTROLS
+       ============================================================ */
+    function bindHold(el, on, off){
+      var start = function(e){ e.preventDefault(); el.classList.add('held'); on(); };
+      var end = function(e){ el.classList.remove('held'); off(); };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('pointerleave', end);
+      el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    }
+    function initControls(){
+      bindHold($('btnDig'), function(){ digHeld.front = true; ac(); }, function(){ digHeld.front = false; digTimer = 0; });
+      bindHold($('btnDigDown'), function(){ digHeld.down = true; ac(); }, function(){ digHeld.down = false; digTimer = 0; });
+      bindHold($('btnJump'), function(){ doJump(); }, function(){});
+      $('btnSurface').addEventListener('click', function(){ SND.click(); goSurface(); });
+      // joystick
+      var base = $('stickBase'), knob = $('stickKnob'), sid = null;
+      function stickMove(e){
+        var r = base.getBoundingClientRect();
+        var cx = r.left + r.width/2, cy = r.top + r.height/2;
+        var dx = e.clientX - cx, dy = e.clientY - cy;
+        var max = r.width/2 - 8, len = Math.hypot(dx,dy);
+        if(len>max){ dx = dx/len*max; dy = dy/len*max; }
+        knob.style.transform = 'translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))';
+        stick.x = dx/max; stick.y = dy/max;
+      }
+      base.addEventListener('pointerdown', function(e){ sid = e.pointerId; base.setPointerCapture(sid); stick.active=true; stickMove(e); ac(); });
+      base.addEventListener('pointermove', function(e){ if(stick.active && e.pointerId===sid) stickMove(e); });
+      var stickEnd = function(){ stick.active=false; stick.x=0; stick.y=0; knob.style.transform='translate(-50%,-50%)'; };
+      base.addEventListener('pointerup', stickEnd); base.addEventListener('pointercancel', stickEnd);
+      // camera drag on canvas
+      var dragId = null, lx=0, ly=0;
+      var cv = renderer.domElement;
+      cv.addEventListener('pointerdown', function(e){ dragId = e.pointerId; lx=e.clientX; ly=e.clientY; cv.setPointerCapture(dragId); });
+      cv.addEventListener('pointermove', function(e){
+        if(e.pointerId!==dragId) return;
+        camYaw -= (e.clientX-lx)*0.0052;
+        camPitch = clamp(camPitch + (e.clientY-ly)*0.004, 0.05, 1.15);
+        lx=e.clientX; ly=e.clientY;
+      });
+      var dragEnd = function(){ dragId = null; };
+      cv.addEventListener('pointerup', dragEnd); cv.addEventListener('pointercancel', dragEnd);
+      // keyboard
+      window.addEventListener('keydown', function(e){
+        if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
+        keys[e.code] = true;
+        if(e.code==='KeyJ' || e.code==='KeyZ') digHeld.front = true;
+        if(e.code==='KeyK' || e.code==='KeyX') digHeld.down = true;
+        if(e.code==='Space'){ doJump(); e.preventDefault(); }
+        if(e.code==='KeyQ') camYaw += 0.35;
+        if(e.code==='KeyE') camYaw -= 0.35;
+      });
+      window.addEventListener('keyup', function(e){
+        keys[e.code] = false;
+        if(e.code==='KeyJ' || e.code==='KeyZ'){ digHeld.front = false; digTimer = 0; }
+        if(e.code==='KeyK' || e.code==='KeyX'){ digHeld.down = false; digTimer = 0; }
+      });
+      // menu buttons
+      $('mShop').addEventListener('click', function(){ SND.click(); openShop(); });
+      $('mMission').addEventListener('click', function(){ SND.click(); renderMissions(); openSheet('missionSheet'); });
+      $('mZukan').addEventListener('click', function(){ SND.click(); renderZukan(); openSheet('zukanSheet'); });
+      $('mRecord').addEventListener('click', function(){ SND.click(); renderRecords(); openSheet('recordSheet'); });
+      $('mOnline').addEventListener('click', function(){ SND.click(); openSheet('onlineSheet'); });
+      $('mHome').addEventListener('click', function(){
+        SND.click();
+        showDlg('タイトルへ戻る', 'セーブしてスロット選択に戻りますか？', '戻る', function(){ exitToSlots(); });
+      });
+      document.querySelectorAll('[data-close]').forEach(function(b){
+        b.addEventListener('click', function(){ SND.click(); closeSheet(b.getAttribute('data-close')); });
+      });
+      document.querySelectorAll('.sheet').forEach(function(sh){
+        sh.addEventListener('click', function(e){ if(e.target===sh) sh.classList.remove('open'); });
+      });
+      // shop tabs
+      $('shopTabs').querySelectorAll('button').forEach(function(b){
+        b.addEventListener('click', function(){
+          $('shopTabs').querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+          b.classList.add('on'); renderShop(b.getAttribute('data-tab')); SND.click();
+        });
+      });
+    }
+    function doJump(){
+      if(P.grounded){ P.vel.y = 8.6; P.grounded=false; P.squash = -0.18; SND.jump(); }
+    }
+    function goSurface(){
+      P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
+      refreshWorld(true);
+      toast('🏠 地上に戻ったよ');
+    }
+    function openSheet(id){ $(id).classList.add('open'); }
+    function closeSheet(id){ $(id).classList.remove('open'); }
+    /* ============================================================
+       SHOP
+       ============================================================ */
+    function bagTotalValue(){
+      var v = 0; for(var k in S.bag) v += ORES[k][1]*S.bag[k];
+      return v;
+    }
+    function bagCount(){ var v=0; for(var k in S.bag) v += S.bag[k]; return v; }
+    function openShop(){
+      if(depthNow()>0){ toast('🏪 お店は地上にあるよ。「地上へ戻る」で帰ろう', 'warn'); return; }
+      renderSell(); renderShop(currentShopTab);
+      openSheet('shopSheet');
+    }
+    var currentShopTab = 'tool';
+    function renderSell(){
+      var area = $('sellArea');
+      var n = bagCount(), v = bagTotalValue();
+      if(n===0){
+        area.innerHTML = '<div class="list-row"><div class="t">🎒 バッグは空っぽ</div><div class="d">地下で鉱石を掘って持って帰ると、ここで売れるよ。</div></div>';
+        return;
+      }
+      var lines = '';
+      Object.keys(S.bag).forEach(function(k){
+        if(S.bag[k]>0) lines += ORES[k][0]+' ×'+S.bag[k]+'（¥'+fmt(ORES[k][1]*S.bag[k])+'）<br/>';
+      });
+      area.innerHTML = '<div class="list-row"><div class="t">💰 鉱石を全部売る <span class="reward">¥'+fmt(v)+'</span></div>'+
+        '<div class="d sell-summary">'+lines+'</div>'+
+        '<button class="btn primary big" id="btnSellAll">全部売る（¥'+fmt(v)+'）</button></div>';
+      $('btnSellAll').addEventListener('click', function(){
+        S.money += v; S.stats.earned += v; S.stats.sold += n;
+        S.bag = {}; dirtySave = true; SND.sell();
+        toast('💰 ¥'+fmt(v)+' で売れた！'); updateHud(); renderSell(); checkMissions();
+      });
+    }
+    function shopRows(tab){
+      if(tab==='tool') return TOOLS.map(function(t,i){ return { lv:i, name:t[0], desc:'掘る力 '+t[1]+' ／ 掘る間隔 '+(t[2]/1000).toFixed(2)+'秒', price:t[3] }; });
+      if(tab==='bag') return BAGS.map(function(t,i){ return { lv:i, name:'バッグ Lv.'+(i+1), desc:'持ち物容量 '+t[0]+' 個', price:t[1] }; });
+      if(tab==='light') return LIGHTS.map(function(t,i){ return { lv:i, name:'ライト Lv.'+(i+1), desc:'明かりの届く範囲 '+t[0]+'m', price:t[1] }; });
+      if(tab==='boots') return BOOTS.map(function(t,i){ return { lv:i, name:'ブーツ Lv.'+(i+1), desc:'移動速度 ×'+t[0], price:t[1] }; });
+      return [];
+    }
+    function curLvOf(tab){ return tab==='tool'? S.tool : tab==='bag'? S.bagLv : tab==='light'? S.lightLv : S.bootsLv; }
+    function renderShop(tab){
+      currentShopTab = tab;
+      var battNote = tab==='light' ? renderBattRow() : '';
+      var rows = shopRows(tab), cur = curLvOf(tab);
+      var html = battNote;
+      rows.forEach(function(r){
+        var state, btn;
+        if(r.lv < cur) state = 'owned';
+        else if(r.lv === cur) state = 'current';
+        else if(r.lv === cur+1) state = 'next';
+        else state = 'locked';
+        if(state==='current') btn = '<button class="price-btn maxed" disabled>使用中</button>';
+        else if(state==='owned') btn = '<button class="price-btn maxed" disabled>購入済み</button>';
+        else if(state==='next'){
+          var ok = S.money>=r.price;
+          btn = '<button class="price-btn" data-buy="'+r.lv+'" '+(ok?'':'disabled')+'>¥'+fmt(r.price)+'</button>';
+        } else btn = '<button class="price-btn" disabled>まだ先</button>';
+        html += '<div class="shop-row"><div class="grow"><div class="nm">'+r.name+' <span class="lv">Lv.'+(r.lv+1)+'</span></div><div class="ds">'+r.desc+'</div></div>'+btn+'</div>';
+      });
+      $('shopList').innerHTML = html;
+      $('shopList').querySelectorAll('[data-buy]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var lv = parseInt(b.getAttribute('data-buy'),10);
+          buyUpgrade(tab, lv);
+        });
+      });
+      var bb = $('battBuyBtn');
+      if(bb) bb.addEventListener('click', function(){ buyUpgrade('batt', parseInt(bb.getAttribute('data-lv'),10)); });
+    }
+    function renderBattRow(){
+      var cur = S.battLv, html = '';
+      if(cur < BATTS.length-1){
+        var nx = BATTS[cur+1];
+        var ok = S.money>=nx[1];
+        html = '<div class="shop-row"><div class="grow"><div class="nm">電池 Lv.'+(cur+2)+' <span class="lv">電池</span></div><div class="ds">電池の持ち時間 '+nx[0]+'秒（地上で自動充電）</div></div>'+
+          '<button class="price-btn" id="battBuyBtn" data-lv="'+(cur+1)+'" '+(ok?'':'disabled')+'>¥'+fmt(nx[1])+'</button></div>';
+      } else {
+        html = '<div class="shop-row"><div class="grow"><div class="nm">電池 <span class="lv">MAX</span></div><div class="ds">電池は最大まで強化済み（'+BATTS[cur][0]+'秒）</div></div><button class="price-btn maxed" disabled>MAX</button></div>';
+      }
+      return html;
+    }
+    function buyUpgrade(tab, lv){
+      var price;
+      if(tab==='tool') price = TOOLS[lv][3];
+      else if(tab==='bag') price = BAGS[lv][1];
+      else if(tab==='light') price = LIGHTS[lv][1];
+      else if(tab==='batt') price = BATTS[lv][1];
+      else price = BOOTS[lv][1];
+      if(S.money < price){ toast('お金が足りないよ', 'warn'); return; }
+      S.money -= price;
+      if(tab==='tool') S.tool = lv; else if(tab==='bag') S.bagLv = lv;
+      else if(tab==='light') S.lightLv = lv; else if(tab==='batt'){ S.battLv = lv; P.battery = BATTS[lv][0]; }
+      else S.bootsLv = lv;
+      dirtySave = true; SND.buy(); toast('✨ 強化した！');
+      updateHud(); renderShop(currentShopTab); checkAchs();
+    }
+    /* ============================================================
+       ZUKAN / MISSIONS / RECORDS
+       ============================================================ */
+    function renderZukan(){
+      var g = $('zukanGrid'); g.innerHTML = '';
+      var found = speciesCount(S);
+      $('zukanCount').textContent = found+' / '+ORES.length+' 種';
+      ORES.forEach(function(o,i){
+        var n = S.zukan[i]||0;
+        var cell = document.createElement('div');
+        cell.className = 'zukan-cell'+(n>0?'':' undisc');
+        var colCss = '#'+o[5].toString(16).padStart(6,'0');
+        if(n>0){
+          cell.innerHTML = '<div class="gem" style="background:'+colCss+'"></div><div class="zn">'+o[0]+'</div>'+
+            '<div class="zp">¥'+fmt(o[1])+'</div><div class="zc">×'+fmt(n)+' ／ '+o[2]+'m〜</div>';
+        } else {
+          cell.innerHTML = '<div class="gem" style="background:#3a352e"></div><div class="zn">？？？</div>'+
+            '<div class="zc">'+o[2]+'m〜 で出現？</div>';
+        }
+        g.appendChild(cell);
+      });
+    }
+    function renderMissions(){
+      var wrap = $('missionList'); wrap.innerHTML = '';
+      var activeShown = 0;
+      MISSIONS.forEach(function(m, idx){
+        var done = S.missionsDone.indexOf(m.id)>=0;
+        var prog = Math.min(missionProgress(m), m.target);
+        var row = document.createElement('div');
+        var earlierDone = idx===0 || S.missionsDone.indexOf(MISSIONS[idx-1].id)>=0;
+        if(done){
+          row.className = 'list-row done';
+          row.innerHTML = '<div class="t">✅ '+m.t+' <span class="reward">¥'+fmt(m.reward)+' 受取済</span></div><div class="d">'+missionDesc(m)+'</div>';
+        } else if(earlierDone && activeShown<3){
+          activeShown++;
+          row.className = 'list-row';
+          row.innerHTML = '<div class="t">'+m.t+' <span class="reward">報酬 ¥'+fmt(m.reward)+'</span></div><div class="d">'+missionDesc(m)+'</div>'+
+            '<div class="d">'+fmt(prog)+' / '+fmt(m.target)+'</div><div class="bar"><i style="width:'+(prog/m.target*100)+'%"></i></div>';
+        } else {
+          row.className = 'list-row locked';
+          row.innerHTML = '<div class="t">🔒 '+m.t+' <span class="reward">報酬 ¥'+fmt(m.reward)+'</span></div><div class="d">前のミッションを達成すると解放されるよ</div>';
+        }
+        wrap.appendChild(row);
+      });
+    }
+    function renderRecords(){
+      var mins = Math.floor(S.stats.play/60), secs = Math.floor(S.stats.play%60);
+      var cells = [
+        ['最深記録', fmt(S.deepest)+'m'], ['所持金', '¥'+fmt(S.money)],
+        ['累計掘削ブロック', fmt(S.stats.dug)+' 個'], ['累計売上', '¥'+fmt(S.stats.earned)],
+        ['累計売却個数', fmt(S.stats.sold)+' 個'], ['図鑑発見', speciesCount(S)+' / '+ORES.length+' 種'],
+        ['現在の道具', TOOLS[S.tool][0]], ['プレイ時間', mins+'分'+secs+'秒']
+      ];
+      $('statGrid').innerHTML = cells.map(function(c){ return '<div class="stat-cell"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>'; }).join('');
+      $('mileList').innerHTML = MILESTONES.map(function(ms){
+        var done = S.deepest>=ms;
+        return '<div class="list-row'+(done?' done':'')+'"><div class="t">'+(done?'✅':'🔒')+' 深さ '+ms+'m <span>'+(done?'到達！':'未到達')+'</span></div></div>';
+      }).join('');
+      $('achList').innerHTML = ACHS.map(function(a){
+        var done = S.achs.indexOf(a.id)>=0;
+        return '<div class="list-row'+(done?' done':'')+'"><div class="t">'+(done?'🏆':'🔒')+' '+a.t+'</div><div class="d">'+a.d+'</div></div>';
+      }).join('');
+    }
+    /* ============================================================
+       GAME START / LOOP
+       ============================================================ */
+    var mode = 'solo'; // solo | coop | versus
+    var dirtySave = false, saveTimer = 0, started = false, lastT = 0;
+    var vsWorld = false;
+    function syncDugToSave(){
+      if(vsWorld) return;
+      if(mode==='coop' && NET.role!=='host') return; // ゲストはホストの世界を自分のセーブに書かない
+      S.dug = Array.from(dugSet);
+    }
+    function startGame(slotIdx){
+      if(!THREE_OK){
+        showDlg('読み込みエラー', '3Dライブラリ（Three.js）を読み込めなかったよ。ネット接続を確認して、ページを開き直してね。セーブデータは保存されているよ。', 'OK', null);
+        renderSlots();
+        return;
+      }
+      curSlot = slotIdx;
+      S = loadSlot(slotIdx);
+      if(!S){ toast('セーブを読み込めなかったよ', 'warn'); return; }
+      mode = 'solo'; vsWorld = false;
+      WORLD_SEED = 2027 + (S.seed % 100000);
+      dugSet = new Set(S.dug || []);
+      blockHp = {};
+      $('slotScreen').style.display = 'none';
+      $('gameScreen').style.display = 'block';
+      if(!started){
+        initThree();
+        particleGeo = new THREE.BoxGeometry(1,1,1);
+        playerMesh = makeSlime(SLOT_COLORS[S.color!=null?S.color:slotIdx]);
+        playerMesh.add(makeNameSprite(S.name, '#ffffff'));
+        scene.add(playerMesh);
+        initControls();
+        buildCompass();
+        started = true;
+        lastT = performance.now();
+        requestAnimationFrame(loop);
+      } else {
+        // switch slot: rebuild own slime color/name
+        scene.remove(playerMesh);
+        playerMesh = makeSlime(SLOT_COLORS[S.color!=null?S.color:slotIdx]);
+        playerMesh.add(makeNameSprite(S.name, '#ffffff'));
+        scene.add(playerMesh);
+      }
+      P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
+      P.battery = BATTS[S.battLv][0];
+      camYaw = Math.PI; P.faceYaw = Math.PI;
+      lastCenter = { x:1e9, y:1e9, z:1e9 };
+      refreshWorld(true);
+      updateHud();
+      onResize();
+      toast('⛏️ '+S.name+' の冒険スタート！ 深さ '+fmt(S.deepest)+'m まで掘り進めよう');
+    }
+    function exitToSlots(){
+      syncDugToSave(); saveSlot(curSlot, S);
+      netLeave(true);
+      if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
+      mode = 'solo';
+      $('gameScreen').style.display = 'none';
+      $('slotScreen').style.display = 'block';
+      renderSlots();
+    }
+    function loop(now){
+      requestAnimationFrame(loop);
+      var dt = Math.min(0.05, (now-lastT)/1000 || 0.016); lastT = now;
+      if(!S) return;
+      updatePlayer(dt);
+      tryDig(dt);
+      refreshWorld(false);
+      stepParticles(dt);
+      updateHudFrame();
+      updateCompass();
+      if(partnerMesh && NET.partnerPos){
+        partnerMesh.position.lerp(NET.partnerPos, 0.35);
+        var pb = partnerMesh.getObjectByName('body');
+        if(pb){ var bt = Math.sin(now*0.003)*0.03; pb.scale.set(1+bt, 0.88+bt, 1+bt); }
+      }
+      // versus timer
+      if(mode==='versus' && NET.state==='playing'){ vsTick(dt); }
+      // periodic: position sync + autosave
+      NET.posTimer += dt;
+      if(NET.posTimer > 0.12){ NET.posTimer = 0; netSendPos(); }
+      saveTimer += dt; S.stats.play += dt;
+      if(saveTimer > 4){
+        saveTimer = 0;
+        if(dirtySave && mode!=='versus'){ syncDugToSave(); saveSlot(curSlot, S); dirtySave = false; }
+      }
+      renderer.render(scene, camera);
+    }
+    /* ============================================================
+       ONLINE (PeerJS)
+       - ICE disconnected = 一時的な揺らぎ。close だけを切断とみなす。
+       - 重要メッセージは seq 付き・ACK まで 3 秒ごとに再送。
+       ============================================================ */
+    var PEER_PREFIX = 'hakkutsuman2027-';
+    var ICE_CONFIG = { iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    ]};
+    var NET = {
+      peer:null, conn:null, role:null, mode:'coop', code:'',
+      state:'idle', // idle | hosting | joining | connected | playing
+      seq:0, seen:new Set(), pending:{}, resendTimer:null,
+      partnerPos:null, posTimer:0, partnerName:'', verMismatch:false,
+      vs:{ goal:100, timeLeft:300, myDepth:0, rivalDepth:0, finished:false }
+    };
+    function netLog(msg){
+      var el = $('netLog'); if(!el) return;
+      var t = new Date(); var ts = ('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+':'+('0'+t.getSeconds()).slice(-2);
+      el.textContent += '['+ts+'] '+msg+'\n';
+      el.scrollTop = el.scrollHeight;
+    }
+    function setNetStatus(big, sub, cls){
+      $('netBig').textContent = big; $('netSub').textContent = sub;
+      $('netStatus').className = 'net-status '+(cls||'wait');
+    }
+    function randCode(){
+      var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', c = '';
+      for(var i=0;i<4;i++) c += chars[Math.floor(Math.random()*chars.length)];
+      return c;
+    }
+    function netSendRaw(obj){
+      if(NET.conn && NET.conn.open){ try{ NET.conn.send(obj); }catch(e){ netLog('送信エラー: '+e.message); } }
+    }
+    function netSendCritical(type, data){
+      var seq = ++NET.seq;
+      var msg = { kind:'crit', seq:seq, type:type, data:data||{} };
+      NET.pending[seq] = msg;
+      netSendRaw(msg);
+      netLog('送信(重要 #'+seq+') '+type);
+      ensureResendLoop();
+      return seq;
+    }
+    function ensureResendLoop(){
+      if(NET.resendTimer) return;
+      NET.resendTimer = setInterval(function(){
+        var keys = Object.keys(NET.pending);
+        if(keys.length===0){ clearInterval(NET.resendTimer); NET.resendTimer = null; return; }
+        keys.forEach(function(k){ netSendRaw(NET.pending[k]); });
+        netLog('未確認の重要メッセージを再送（'+keys.length+'件）');
+      }, 3000);
+    }
+    function netSendPos(){
+      if(!NET.conn || !NET.conn.open || NET.state!=='playing') return;
+      netSendRaw({ kind:'pos', x:P.pos.x, y:P.pos.y, z:P.pos.z, f:P.faceYaw, d:depthNow() });
+    }
+    function netSetupConn(conn){
+      NET.conn = conn;
+      conn.on('open', function(){
+        netLog('データ接続が開きました');
+        netSendCritical('hello', { ver:GAME_VERSION, name:S.name, mode:NET.mode });
+        if(NET.role==='host') setNetStatus('接続完了！', '相手とつながったよ。まもなくゲーム開始…', 'ok');
+        else setNetStatus('接続完了！', 'ホストとつながったよ。まもなくゲーム開始…', 'ok');
+      });
+      conn.on('data', function(msg){ netOnData(msg); });
+      conn.on('close', function(){
+        // 本当の close だけを切断とみなす
+        netLog('接続が閉じられました（close）');
+        onNetDisconnect();
+      });
+      conn.on('error', function(err){
+        // 軽微なエラーでは操作を止めない
+        netLog('接続エラー（継続します）: '+(err && err.type ? err.type : err));
+      });
+      try{
+        if(conn.peerConnection){
+          conn.peerConnection.oniceconnectionstatechange = function(){
+            var st = conn.peerConnection.iceConnectionState;
+            netLog('ICE状態: '+st);
+            if(st==='disconnected'){
+              // 一時的な揺らぎとして扱い、切断にしない
+              setNetStatus('接続が不安定…', '通信の揺らぎを検知。切断せずに様子を見ているよ。そのまま待ってね。', 'wait');
+            } else if(st==='connected' || st==='completed'){
+              if(NET.state==='playing') setNetStatus('接続完了！', 'オンラインでプレイ中', 'ok');
+            } else if(st==='failed'){
+              setNetStatus('接続が不安定…', '再接続を試みているよ。ダメな時は「再送」ボタンや開き直しを試してね。', 'wait');
+            }
+          };
+        }
+      }catch(e){}
+    }
+    function netOnData(msg){
+      if(!msg || typeof msg!=='object') return;
+      if(msg.kind==='pos'){
+        if(!NET.partnerPos) NET.partnerPos = new THREE.Vector3();
+        NET.partnerPos.set(msg.x, msg.y, msg.z);
+        if(partnerMesh) partnerMesh.rotation.y = msg.f || 0;
+        if(mode==='versus'){ NET.vs.rivalDepth = msg.d||0; updateVsHud(); }
+        return;
+      }
+      if(msg.kind==='ack'){
+        if(NET.pending[msg.seq]){ delete NET.pending[msg.seq]; netLog('ACK受信 #'+msg.seq); }
+        return;
+      }
+      if(msg.kind==='crit'){
+        netSendRaw({ kind:'ack', seq:msg.seq });
+        var dedupeKey = msg.type+':'+msg.seq+':'+(msg.data && msg.data.by||'');
+        // seq は送信者ごとに採番されるため、種別+seq で重複を捨てる（再送対策）
+        var seenKey = msg.seq+'|'+msg.type;
+        if(NET.seen.has(seenKey)){ netLog('重複メッセージを破棄 #'+msg.seq+' '+msg.type); return; }
+        NET.seen.add(seenKey);
+        netLog('受信(重要 #'+msg.seq+') '+msg.type);
+        handleCritical(msg.type, msg.data||{});
+      }
+    }
+    function handleCritical(type, d){
+      if(type==='hello'){
+        NET.partnerName = d.name || '友達';
+        if(d.ver !== GAME_VERSION){
+          NET.verMismatch = true;
+          $('verWarn').style.display = 'block';
+          netLog('バージョン不一致: 自分 v'+GAME_VERSION+' / 相手 v'+d.ver);
+          toast('⚠️ 相手とバージョンが違います。開き直しを促してね', 'warn');
+        } else netLog('バージョン一致 v'+GAME_VERSION);
+        if(NET.role==='host'){
+          // ホストが開始を宣言（モードはホストの選択が正）
+          if(NET.mode==='versus') startVersusWorld(WORLD_SEED);
+          var payload = { mode:NET.mode, seed:WORLD_SEED, dug: Array.from(dugSet), goal:NET.vs.goal };
+          netSendCritical('start', payload);
+          beginOnlinePlay(NET.mode);
+        }
+      }
+      else if(type==='start'){
+        if(NET.role==='guest'){
+          NET.mode = d.mode;
+          if(d.mode==='coop'){
+            vsWorld = false;
+            dugSet = new Set(d.dug || []);
+            blockHp = {};
+            refreshWorld(true);
+          } else {
+            startVersusWorld(d.seed);
+          }
+          beginOnlinePlay(d.mode);
+        }
+      }
+      else if(type==='dig'){
+        if(mode==='coop' && NET.role==='guest') remoteBreak(d.x, d.y, d.z, d.b);
+      }
+      else if(type==='digreq'){
+        if(mode==='coop' && NET.role==='host'){
+          var b = blockAt(d.x, d.y, d.z);
+          if(b!==null && b!==-1){
+            breakBlock(d.x, d.y, d.z, b, false);
+          }
+        }
+      }
+      else if(type==='vsfinish'){
+        if(mode==='versus' && !NET.vs.finished){
+          NET.vs.finished = true;
+          showVsResult(false, d.depth);
+        }
+      }
+    }
+    function beginOnlinePlay(m){
+      mode = m;
+      NET.state = 'playing';
+      setNetStatus('接続完了！', m==='coop' ? '協力プレイ中：同じ穴を一緒に掘っているよ' : '対戦中：目標 '+NET.vs.goal+'m への到達競争！', 'ok');
+      closeSheet('onlineSheet');
+      // partner slime (色違い)
+      if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
+      var myColor = S.color!=null? S.color : curSlot;
+      var pColor = [0,1,2].filter(function(c){ return c!==myColor; })[0];
+      partnerMesh = makeSlime(SLOT_COLORS[pColor]);
+      partnerMesh.add(makeNameSprite(NET.partnerName || '友達', '#ffe9a8'));
+      partnerMesh.position.copy(P.pos).add(new THREE.Vector3(1.5,0,0));
+      scene.add(partnerMesh);
+      if(m==='versus'){
+        NET.vs.timeLeft = 300; NET.vs.finished = false; NET.vs.myDepth = 0; NET.vs.rivalDepth = 0;
+        $('vsHud').style.display = 'block'; updateVsHud();
+      } else {
+        $('vsHud').style.display = 'none';
+      }
+      toast(m==='coop' ? '🤝 協力プレイ開始！' : '🏁 対戦開始！ 目標 '+NET.vs.goal+'m');
+    }
+    function startVersusWorld(seed){
+      vsWorld = true;
+      WORLD_SEED = seed;
+      dugSet = new Set();
+      blockHp = {};
+      P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
+      lastCenter = { x:1e9, y:1e9, z:1e9 };
+      refreshWorld(true);
+    }
+    function updateVsHud(){
+      if(mode!=='versus') return;
+      var t = Math.max(0, Math.ceil(NET.vs.timeLeft));
+      var mm = Math.floor(t/60), ss = ('0'+(t%60)).slice(-2);
+      $('vsHud').innerHTML = '🏁 対戦中　目標 '+NET.vs.goal+'m<br/>自分 '+depthNow()+'m ／ 相手 '+NET.vs.rivalDepth+'m ／ 残り '+mm+':'+ss;
+    }
+    function vsTick(dt){
+      NET.vs.timeLeft -= dt;
+      NET.vs.myDepth = depthNow();
+      updateVsHud();
+      if(NET.vs.finished) return;
+      if(NET.vs.myDepth >= NET.vs.goal){
+        NET.vs.finished = true;
+        netSendCritical('vsfinish', { depth: NET.vs.myDepth });
+        showVsResult(true, NET.vs.rivalDepth);
+      } else if(NET.vs.timeLeft<=0){
+        NET.vs.finished = true;
+        var win = NET.vs.myDepth > NET.vs.rivalDepth;
+        var draw = NET.vs.myDepth === NET.vs.rivalDepth;
+        showVsResult(win, NET.vs.rivalDepth, draw);
+      }
+    }
+    function showVsResult(win, rivalDepth, draw){
+      $('vsHud').style.display = 'none';
+      if(draw) toast('🏁 引き分け！ 両方 '+depthNow()+'m', 'good');
+      else if(win){ toast('🏁 勝ち！ 自分 '+depthNow()+'m ／ 相手 '+rivalDepth+'m', 'good'); SND.ach(); }
+      else toast('🏁 相手の勝ち… 自分 '+depthNow()+'m ／ 相手 '+rivalDepth+'m', 'warn');
+      netLog('対戦終了: '+(draw?'引き分け':(win?'勝ち':'負け')));
+      // 対戦ワールドを片付けて自分のセーブの世界に戻す
+      setTimeout(function(){
+        if(mode==='versus'){
+          vsWorld = false;
+          WORLD_SEED = 2027 + (S.seed % 100000);
+          dugSet = new Set(S.dug || []);
+          P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
+          lastCenter = { x:1e9, y:1e9, z:1e9 };
+          refreshWorld(true);
+          mode = 'solo';
+          toast('自分の発掘場に戻ったよ');
+        }
+      }, 4000);
+    }
+    function onNetDisconnect(){
+      NET.state = 'idle';
+      if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
+      if(mode==='versus'){ $('vsHud').style.display='none'; }
+      if(mode!=='solo'){
+        vsWorld = false;
+        WORLD_SEED = 2027 + (S.seed % 100000);
+        dugSet = new Set(S.dug || []);
+        lastCenter = { x:1e9, y:1e9, z:1e9 };
+        if(started) refreshWorld(true);
+        mode = 'solo';
+      }
+      setNetStatus('切断されました', '相手との接続が終わったよ。もう一度ルームを作る／参加すると遊べるよ。', 'wait');
+      $('netRoom').style.display = 'none'; $('netHome').style.display = 'block';
+      toast('通信が切断されました', 'warn');
+    }
+    function netLeave(silent){
+      try{ if(NET.conn) NET.conn.close(); }catch(e){}
+      try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
+      NET.conn = null; NET.peer = null; NET.role = null; NET.state='idle';
+      NET.pending = {}; NET.seen.clear(); NET.seq = 0;
+      if(NET.resendTimer){ clearInterval(NET.resendTimer); NET.resendTimer = null; }
+      if(!silent){
+        setNetStatus('未接続', '友達と一緒に掘ったり、深さ競争ができるよ。', 'wait');
+        $('netRoom').style.display = 'none'; $('netHome').style.display = 'block';
+      }
+    }
+    function netHost(){
+      if(typeof Peer==='undefined'){ toast('通信ライブラリを読み込めなかったよ。ネット接続を確認して開き直してね', 'warn'); return; }
+      netLeave(true);
+      NET.role = 'host'; NET.mode = netPickedMode;
+      NET.code = randCode();
+      setNetStatus('ルーム作成中…', 'コードを用意しているよ', 'wait');
+      netLog('ホスト開始 / モード: '+NET.mode);
+      try{
+        NET.peer = new Peer(PEER_PREFIX + NET.code, { config: ICE_CONFIG, debug: 0 });
+      }catch(e){ netLog('Peer作成エラー: '+e.message); setNetStatus('エラー', 'もう一度試してね', 'wait'); return; }
+      NET.peer.on('open', function(id){
+        NET.state = 'hosting';
+        $('netHome').style.display = 'none'; $('netRoom').style.display = 'block';
+        $('roomCodeView').textContent = NET.code;
+        setNetStatus('相手を待っています…', '友達にコード「'+NET.code+'」を教えて、参加してもらおう', 'wait');
+        netLog('ルーム作成完了 code='+NET.code);
+      });
+      NET.peer.on('connection', function(conn){ netLog('相手が接続してきた'); netSetupConn(conn); });
+      NET.peer.on('error', function(err){
+        netLog('Peerエラー（継続します）: '+(err && err.type ? err.type : err));
+        if(err && err.type==='unavailable-id'){ NET.code = randCode(); toast('コードが重なったので変えたよ', 'warn'); }
+        // 軽微なエラーでは操作を止めない
+      });
+      NET.peer.on('disconnected', function(){
+        netLog('シグナリング切断 → 再接続を試みます');
+        try{ NET.peer.reconnect(); }catch(e){}
+      });
+    }
+    function netJoin(){
+      if(typeof Peer==='undefined'){ toast('通信ライブラリを読み込めなかったよ。ネット接続を確認して開き直してね', 'warn'); return; }
+      var code = ($('joinCode').value || '').trim().toUpperCase();
+      if(code.length!==4){ toast('4文字のコードを入れてね', 'warn'); return; }
+      netLeave(true);
+      NET.role = 'guest'; NET.mode = netPickedMode; NET.code = code;
+      setNetStatus('接続中…', 'ルーム「'+code+'」に接続しているよ', 'wait');
+      $('netHome').style.display = 'none'; $('netRoom').style.display = 'block';
+      $('roomCodeView').textContent = code;
+      netLog('ゲスト参加開始 code='+code);
+      try{
+        NET.peer = new Peer({ config: ICE_CONFIG, debug: 0 });
+      }catch(e){ netLog('Peer作成エラー: '+e.message); return; }
+      NET.peer.on('open', function(){
+        NET.state = 'joining';
+        var conn = NET.peer.connect(PEER_PREFIX + code, { reliable: true });
+        netSetupConn(conn);
+        netLog('ホストへ接続要求を送信');
+        setTimeout(function(){
+          if(NET.state!=='playing' && NET.conn && !NET.conn.open){
+            setNetStatus('接続中…（時間がかかっています）', '友達がルームを開いているか、コードが合っているか確認してね。「再送」ボタンも試せるよ。', 'wait');
+          }
+        }, 12000);
+      });
+      NET.peer.on('error', function(err){
+        netLog('Peerエラー（継続します）: '+(err && err.type ? err.type : err));
+        if(err && err.type==='peer-unavailable'){
+          setNetStatus('相手が見つからない…', 'コードが違うか、友達がまだルームを開いていないみたい。確認して「再送」か、もう一度参加してね。', 'wait');
+        }
+      });
+      NET.peer.on('disconnected', function(){
+        netLog('シグナリング切断 → 再接続を試みます');
+        try{ NET.peer.reconnect(); }catch(e){}
+      });
+    }
+    var netPickedMode = 'coop';
+    $('modePick').querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click', function(){
+        $('modePick').querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+        b.classList.add('on'); netPickedMode = b.getAttribute('data-mode'); SND.click();
+      });
+    });
+    $('btnHost').addEventListener('click', function(){ SND.click(); ac(); netHost(); });
+    $('btnJoin').addEventListener('click', function(){ SND.click(); ac(); netJoin(); });
+    $('joinCode').addEventListener('input', function(){ this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
+    $('btnResend').addEventListener('click', function(){
+      SND.click();
+      var keys = Object.keys(NET.pending);
+      if(keys.length){ keys.forEach(function(k){ netSendRaw(NET.pending[k]); }); netLog('手動再送: '+keys.length+'件'); }
+      if(NET.conn && NET.conn.open){ netSendCritical('hello', { ver:GAME_VERSION, name:S.name, mode:NET.mode }); netLog('手動再送: hello'); }
+      else if(NET.role==='guest'){ netLog('手動再送: 再接続を試みます'); netJoin(); }
+      else netLog('手動再送: まだ相手が来ていない');
+      toast('🔄 再送したよ');
+    });
+    $('btnLeave').addEventListener('click', function(){
+      SND.click(); netLeave(false); onNetDisconnectVisualOnly();
+    });
+    function onNetDisconnectVisualOnly(){
+      if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
+      if(mode!=='solo'){
+        vsWorld = false;
+        WORLD_SEED = 2027 + (S.seed % 100000);
+        dugSet = new Set(S.dug || []);
+        lastCenter = { x:1e9, y:1e9, z:1e9 };
+        if(started) refreshWorld(true);
+        mode = 'solo';
+      }
+      $('vsHud').style.display = 'none';
+    }
+    /* ---------------- boot ---------------- */
+    renderSlots();
+    </script>
+  </body>
+</html>
