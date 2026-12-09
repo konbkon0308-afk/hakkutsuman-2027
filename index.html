@@ -93,10 +93,11 @@ background:var(--panel); border:1.5px solid var(--line); border-radius:999px; he
 #compassInner span.main{ color:var(--amber2); font-size:16px;}
 #compassNeedle{ position:absolute; left:50%; top:0; transform:translateX(-50%); color:var(--red); font-size:11px; line-height:1;}
 /* target info */
-#targetInfo{ bottom:196px; left:50%; transform:translateX(-50%); text-align:center; font-size:13px;
-background:rgba(0,0,0,.55); padding:4px 12px; border-radius:999px; display:none;}
-#targetInfo.hpbar{ width:120px; height:6px; background:#000; border-radius:3px; margin:4px auto 0; overflow:hidden;}
-#targetInfo.hpbar i{ display:block; height:100%; background:var(--amber);}
+#targetInfo{ bottom:196px; left:50%; transform:translateX(-50%); text-align:center; font-size:14px; font-weight:700;
+background:rgba(0,0,0,.62); padding:6px 14px; border-radius:14px; display:none; min-width:196px;}
+#targetInfo .hpbar{ width:172px; height:11px; background:#000; border:1.5px solid rgba(255,255,255,.45); border-radius:6px; margin:5px auto 0; overflow:hidden;}
+#targetInfo .hpbar i{ display:block; height:100%; background:var(--green); transition:width .07s linear;}
+#targetHpNum{ font-size:12px; color:var(--sub); margin-left:6px; white-space:nowrap;}
 /* menu buttons */
 #menuBtns{ position:absolute; right:8px; top:110px; display:flex; flex-direction:column; gap:7px; z-index:6;}
 #menuBtns button{ pointer-events:auto; width:52px; height:52px; border-radius:14px; border:2px solid var(--line);
@@ -212,7 +213,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <body>
 <!-- ================= SLOT SCREEN ================= -->
 <div id="slotScreen">
-<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 2</div>
+<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 3</div>
 <div class="slot-wrap">
 <div class="game-title">
 <div class="big">発掘マン<br />go on 2027へ</div>
@@ -234,7 +235,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="gameScreen">
 <div id="gl"></div>
 <div class="ver-banner" style="position:absolute;top:0;left:0;right:0;z-index:8;">
-<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 2
+<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 3
 </div>
 <div id="hudTL" class="hud" style="top:36px;">
 <div class="card">
@@ -255,7 +256,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 </div>
 </div>
 <div id="vsHud"></div>
-<div id="targetInfo"><span id="targetName"></span><div class="hpbar"><i id="targetHp" style="width:100%"></i></div></div>
+<div id="targetInfo"><span id="targetName"></span><span id="targetHpNum"></span><div class="hpbar"><i id="targetHp" style="width:100%"></i></div></div>
 <div id="menuBtns">
 <button id="mShop"><span class="ic">🏪</span>店</button>
 <button id="mMission"><span class="ic">📋</span>依頼</button>
@@ -378,10 +379,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       };
     }
     /* ============================================================
-       発掘マン go on 2027へ  バージョン 2
+       発掘マン go on 2027へ  バージョン 3
        掘る→集める→売る→強化する→もっと深く。王道ループのみ。
        ============================================================ */
-    var GAME_VERSION = '2';
+    var GAME_VERSION = '3';
     var $ = function(id){ return document.getElementById(id); };
     var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
     var fmt = function(n){ return Math.floor(n).toLocaleString('ja-JP'); };
@@ -673,9 +674,11 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
        THREE setup
        ============================================================ */
     var renderer, scene, camera, worldMesh, hlBox, playerLight, ambLight, sunLight;
+    var FOG_DARK = null, CAM_TMP = null; // 毎フレーム new しないための使い回し（一時オブジェクトの山はGC負荷＝カクつきの元）
     var WORLD_CAP = 0;
     var playerMesh, partnerMesh = null, partnerName = '';
     var particles = [];
+    var hpBarSprite = null, hpBarCtx = null, hpBarTex = null, hpBarShownKey = '', hpBarShownFrac = -1;
     var RENDER_R = 11, RENDER_UP = 5, RENDER_DOWN = 13;
     var dummy = null, tmpColor = null;
     function makeSlime(colorHex){
@@ -747,6 +750,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       scene.background = new THREE.Color(0x87b8e0);
       scene.fog = new THREE.Fog(0x87b8e0, 18, 46);
       camera = new THREE.PerspectiveCamera(62, gl.clientWidth/gl.clientHeight, 0.1, 200);
+      FOG_DARK = new THREE.Color(0x060505); CAM_TMP = new THREE.Vector3();
       ambLight = new THREE.AmbientLight(0xffffff, 0.75); scene.add(ambLight);
       sunLight = new THREE.DirectionalLight(0xfff2cc, 0.9); sunLight.position.set(6,12,4); scene.add(sunLight);
       playerLight = new THREE.PointLight(0xffe9b0, 1.2, 7, 1.2); scene.add(playerLight);
@@ -762,6 +766,15 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04,1.04,1.04)),
         new THREE.LineBasicMaterial({ color:0xffcf5c }));
       hlBox.visible = false; scene.add(hlBox);
+      // 掘っているブロックの上に浮かぶ耐久バー（カメラを向くスプライト）
+      var hbc = document.createElement('canvas'); hbc.width = 160; hbc.height = 30;
+      hpBarCtx = hbc.getContext('2d');
+      hpBarTex = new THREE.CanvasTexture(hbc);
+      hpBarSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map:hpBarTex, transparent:true, depthTest:false }));
+      hpBarSprite.scale.set(1.25, 0.24, 1);
+      hpBarSprite.visible = false;
+      hpBarSprite.renderOrder = 20;
+      scene.add(hpBarSprite);
       dummy = new THREE.Object3D(); tmpColor = new THREE.Color();
       // surface dressing: grass apron OUTSIDE the diggable world + shop stall + sign.
       // 以前は全面を覆う芝生ボックス（上面 y=0.51）が地面(y=0)より高く、
@@ -805,19 +818,25 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       camera.aspect = gl.clientWidth/gl.clientHeight; camera.updateProjectionMatrix();
     }
     var lastCenter = { x:1e9, y:1e9, z:1e9 };
+    var lastRefreshAt = 0, refreshPending = false;
     function refreshWorld(force){
       var cx = Math.floor(P.pos.x), cy = Math.floor(P.pos.y), cz = Math.floor(P.pos.z);
-      if(!force && cx===lastCenter.x && cy===lastCenter.y && cz===lastCenter.z) return;
+      if(!force && !refreshPending && cx===lastCenter.x && cy===lastCenter.y && cz===lastCenter.z) return;
+      // 【フリーズ対策】全再構築は重い（約1万セル走査）ので最短40ms間隔に間引く。
+      // 間引いた分は refreshPending を立て、毎フレームの呼び出しで後から実行する。
+      var nowMs = performance.now();
+      if(nowMs - lastRefreshAt < 40){ refreshPending = true; return; }
+      refreshPending = false; lastRefreshAt = nowMs;
       lastCenter = { x:cx, y:cy, z:cz };
-      var n = 0, cap = WORLD_CAP;
-      for(var y=cy+RENDER_UP; y>=cy-RENDER_DOWN; y--){
-        for(var x=cx-RENDER_R; x<=cx+RENDER_R; x++){
+      var n = 0, cap = WORLD_CAP, full = false;
+      for(var y=cy+RENDER_UP; y>=cy-RENDER_DOWN && !full; y--){
+        for(var x=cx-RENDER_R; x<=cx+RENDER_R && !full; x++){
           for(var z=cz-RENDER_R; z<=cz+RENDER_R; z++){
             var b = blockAt(x,y,z); if(b===null) continue;
             // skip fully-buried blocks (all 6 neighbours solid) for perf
             if(blockAt(x+1,y,z)!==null && blockAt(x-1,y,z)!==null && blockAt(x,y+1,z)!==null &&
                blockAt(x,y-1,z)!==null && blockAt(x,y,z+1)!==null && blockAt(x,y,z-1)!==null) continue;
-            if(n>=cap) break;
+            if(n>=cap){ full = true; break; }
             dummy.position.set(x+0.5, y+0.5, z+0.5);
             dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix();
             worldMesh.setMatrixAt(n, dummy.matrix);
@@ -856,6 +875,39 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         p.rotation.x += dt*5; p.rotation.y += dt*4;
       }
     }
+    /* ---------------- block durability bar ---------------- */
+    function hpBarColor(frac){ return frac>0.5 ? '#7ed957' : (frac>0.25 ? '#ffcf5c' : '#ff6b5e'); }
+    function drawHpBar(frac){
+      var ctx = hpBarCtx; if(!ctx || !hpBarTex) return;
+      ctx.clearRect(0,0,160,30);
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(2,5,156,20,9); ctx.fill(); } else ctx.fillRect(2,5,156,20);
+      var w = Math.max(0, Math.round(148*frac));
+      if(w>0){
+        ctx.fillStyle = hpBarColor(frac);
+        if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(6,9,w,12,6); ctx.fill(); } else ctx.fillRect(6,9,w,12);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+      if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(2,5,156,20,9); ctx.stroke(); } else ctx.strokeRect(2,5,156,20);
+      hpBarTex.needsUpdate = true;
+    }
+    function showHpBar(cell, frac, k){
+      if(!hpBarSprite) return;
+      hpBarSprite.position.set(cell.x+0.5, cell.y+1.42, cell.z+0.5);
+      hpBarSprite.visible = true;
+      // 描き直しは対象か残量が変わった時だけ（毎フレームの再描画はしない）
+      if(k!==hpBarShownKey || Math.abs(frac-hpBarShownFrac)>0.004){ drawHpBar(frac); hpBarShownKey = k; hpBarShownFrac = frac; }
+    }
+    function hideHpBar(){ if(hpBarSprite) hpBarSprite.visible = false; hpBarShownKey = ''; hpBarShownFrac = -1; }
+    function updateTargetHud(b, cell, hp, hard, k){
+      var frac = clamp(hp/hard, 0, 1);
+      $('targetName').textContent = blockName(b, cell.y);
+      $('targetHpNum').textContent = '耐久 ' + Math.max(0, Math.ceil(hp)) + ' / ' + hard;
+      var bar = $('targetHp');
+      bar.style.width = (frac*100)+'%';
+      bar.style.background = hpBarColor(frac);
+      showHpBar(cell, frac, k);
+    }
     /* ============================================================
        PLAYER
        ============================================================ */
@@ -872,23 +924,46 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function solidAt(x,y,z){ return blockAt(x,y,z)!==null; }
     function collideAxis(axis){
       var hw = 0.31, h = 0.78;
-      var minX = P.pos.x-hw, maxX = P.pos.x+hw, minZ = P.pos.z-hw, maxZ = P.pos.z+hw;
-      var minY = P.pos.y, maxY = P.pos.y+h;
-      var x0=Math.floor(minX), x1=Math.floor(maxX), y0=Math.floor(minY), y1=Math.floor(maxY), z0=Math.floor(minZ), z1=Math.floor(maxZ);
-      for(var y=y0;y<=y1;y++) for(var x=x0;x<=x1;x++) for(var z=z0;z<=z1;z++){
-        if(!solidAt(x,y,z)) continue;
+      // 【フリーズ対策】旧実装は「速度の符号」で押し戻す方向を決め、走査範囲を
+      // 処理の途中で再計算していたため、壁や岩盤にめり込んだ状態になると
+      // 岩盤の中を際限なく進み続ける無限ループになり、ゲームが固まっていた。
+      // ここでは (1) 押し戻し方向をブロック中心との位置関係で決める
+      // (2) 押し戻しは最大6回まで (3) それでもめり込んでいたら脱出処理へ、と上限を設ける。
+      for(var pass=0; pass<6; pass++){
+        var minX = P.pos.x-hw, maxX = P.pos.x+hw, minZ = P.pos.z-hw, maxZ = P.pos.z+hw;
+        var minY = P.pos.y, maxY = P.pos.y+h;
+        var x0=Math.floor(minX), x1=Math.floor(maxX), y0=Math.floor(minY), y1=Math.floor(maxY), z0=Math.floor(minZ), z1=Math.floor(maxZ);
+        var hit = null;
+        for(var y=y0;y<=y1 && !hit;y++) for(var x=x0;x<=x1 && !hit;x++) for(var z=z0;z<=z1;z++){
+          if(solidAt(x,y,z)){ hit = { x:x, y:y, z:z }; break; }
+        }
+        if(!hit) return;
         if(axis==='x'){
-          P.pos.x = P.vel.x>0 ? x-hw-0.001 : x+1+hw+0.001; P.vel.x = 0;
+          P.pos.x = (P.pos.x < hit.x+0.5) ? hit.x-hw-0.001 : hit.x+1+hw+0.001;
+          P.vel.x = 0;
         } else if(axis==='z'){
-          P.pos.z = P.vel.z>0 ? z-hw-0.001 : z+1+hw+0.001; P.vel.z = 0;
-        } else if(axis==='y'){
-          if(P.vel.y<=0){ P.pos.y = y+1; P.grounded = true; }
-          else { P.pos.y = y-h-0.001; }
+          P.pos.z = (P.pos.z < hit.z+0.5) ? hit.z-hw-0.001 : hit.z+1+hw+0.001;
+          P.vel.z = 0;
+        } else {
+          if(P.vel.y>0){ P.pos.y = hit.y-h-0.001; }
+          else { P.pos.y = hit.y+1; P.grounded = true; }
           P.vel.y = 0;
         }
-        minX = P.pos.x-hw; maxX = P.pos.x+hw; minZ = P.pos.z-hw; maxZ = P.pos.z+hw; minY = P.pos.y; maxY = P.pos.y+h;
-        x0=Math.floor(minX); x1=Math.floor(maxX); y0=Math.floor(minY); y1=Math.floor(maxY); z0=Math.floor(minZ); z1=Math.floor(maxZ);
       }
+      escapeEmbedded();
+    }
+    function escapeEmbedded(){
+      // 万が一ブロックにめり込んだままになった時の脱出処理。
+      // 同じ列を上方向に走査して最初の空きスペースへ出す（走査は地表で必ず終わる）。
+      var fx = Math.floor(P.pos.x), fz = Math.floor(P.pos.z);
+      if(inWorld(fx,fz)){
+        for(var y=Math.floor(P.pos.y); y<=1; y++){
+          if(blockAt(fx,y,fz)===null && blockAt(fx,y+1,fz)===null){
+            P.pos.y = y; P.vel.set(0,0,0); P.grounded = true; return;
+          }
+        }
+      }
+      P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
     }
     function depthNow(){ return Math.max(0, Math.round(1.0 - P.pos.y)); }
     function resolveCamPos(dx, dy, dz){
@@ -898,7 +973,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var vx = dx-hx, vy = dy-hy, vz = dz-hz;
       var dist = Math.sqrt(vx*vx + vy*vy + vz*vz);
       if(dist < 0.001) return { x:hx, y:hy, z:hz };
-      var steps = Math.max(1, Math.floor(dist/0.12));
+      var steps = Math.min(64, Math.max(1, Math.floor(dist/0.12))); // 走査回数に上限
       var lx = hx, ly = hy, lz = hz;
       for(var i=1;i<=steps;i++){
         var t = i/steps;
@@ -962,7 +1037,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var depthDark = clamp(dNow/26, 0, 1);
       ambLight.intensity = 0.75 - depthDark*0.52;
       sunLight.intensity = 0.9 - depthDark*0.85;
-      var fogC = tmpColor.setHex(0x87b8e0).lerp(new THREE.Color(0x060505), depthDark);
+      var fogC = tmpColor.setHex(0x87b8e0).lerp(FOG_DARK, depthDark);
       scene.background.copy(fogC); scene.fog.color.copy(fogC);
       scene.fog.near = 18 - depthDark*7; scene.fog.far = 46 - depthDark*20;
       // camera follow
@@ -971,7 +1046,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var czp = P.pos.z - Math.cos(camYaw)*Math.cos(camPitch)*cd;
       var cyp = P.pos.y + 1.1 + Math.sin(camPitch)*cd;
       var camT = resolveCamPos(cxp, Math.max(cyp, P.pos.y+0.7), czp);
-      camera.position.lerp(new THREE.Vector3(camT.x, camT.y, camT.z), 1-Math.pow(0.0001,dt));
+      camera.position.lerp(CAM_TMP.set(camT.x, camT.y, camT.z), 1-Math.pow(0.0001,dt));
       camera.lookAt(P.pos.x, P.pos.y+0.75, P.pos.z);
       // records (対戦ワールドでは記録を汚さない)
       if(!vsWorld && dNow > S.deepest){
@@ -992,18 +1067,17 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     }
     function tryDig(dt){
       var down = digHeld.down, front = digHeld.front;
-      if(!down && !front){ curTarget=null; $('targetInfo').style.display='none'; return; }
+      if(!down && !front){ curTarget=null; $('targetInfo').style.display='none'; hideHpBar(); return; }
       var cell = targetCell(down);
       var b = blockAt(cell.x, cell.y, cell.z);
       curTarget = (b===null||b===-1) ? null : { cell:cell, b:b };
-      if(!curTarget){ $('targetInfo').style.display='none'; return; }
+      if(!curTarget){ $('targetInfo').style.display='none'; hideHpBar(); return; }
       var k = key3(cell.x,cell.y,cell.z);
       var hard = blockHardness(b, cell.y);
       if(k!==curTargetKey){ curTargetKey = k; }
       $('targetInfo').style.display='block';
-      $('targetName').textContent = blockName(b, cell.y);
       var hp = (blockHp[k]!=null? blockHp[k] : hard);
-      $('targetHp').style.width = clamp(hp/hard*100,0,100)+'%';
+      updateTargetHud(b, cell, hp, hard, k);
       digTimer -= dt*1000;
       if(digTimer>0) return;
       digTimer = TOOLS[S.tool][2];
@@ -1011,8 +1085,9 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       P.digSquash = Math.min(0.4, P.digSquash+0.22);
       SND.dig();
       spawnParticles(cell.x, cell.y, cell.z, ORES[b]&&b<100? ORES[b][5] : layerOfCell(cell.y).col, false);
-      if(hp>0){ blockHp[k] = hp; return; }
+      if(hp>0){ blockHp[k] = hp; updateTargetHud(b, cell, hp, hard, k); return; }
       delete blockHp[k];
+      hideHpBar();
       breakBlock(cell.x, cell.y, cell.z, b, true);
     }
     function breakBlock(x,y,z,b,byMe){
@@ -1021,7 +1096,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       SND.breakB();
       spawnParticles(x,y,z, b>=0&&b<100? ORES[b][5] : layerOfCell(y).col, true);
       if(vsWorld){ refreshWorld(true); return; } // 対戦中は記録・収集に影響させない
-      if(mode==='solo' || (mode==='coop' && NET.role==='host')) syncDugToSave();
+      // 【フリーズ対策】掘るたびに掘削済みリスト全件をコピーしていたのをやめた。
+      // セーブへの反映は4秒ごとの自動保存（syncDugToSave）に任せる。
       S.stats.dug++; dirtySave = true;
       if(b>=0 && b<100){
         collectOre(b);
@@ -1507,6 +1583,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var el = $('netLog'); if(!el) return;
       var t = new Date(); var ts = ('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+':'+('0'+t.getSeconds()).slice(-2);
       el.textContent += '['+ts+'] '+msg+'\n';
+      if(el.textContent.length > 6000) el.textContent = el.textContent.slice(-4000); // ログの肥大化防止
       el.scrollTop = el.scrollHeight;
     }
     function setNetStatus(big, sub, cls){
@@ -1525,6 +1602,9 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var seq = ++NET.seq;
       var msg = { kind:'crit', seq:seq, type:type, data:data||{} };
       NET.pending[seq] = msg;
+      // 未確認が溜まりすぎたら古いものから捨てる（再送ループの暴走・肥大化防止）
+      var pkeys = Object.keys(NET.pending);
+      if(pkeys.length > 60){ pkeys.slice(0, pkeys.length-60).forEach(function(pk){ delete NET.pending[pk]; }); }
       netSendRaw(msg);
       netLog('送信(重要 #'+seq+') '+type);
       ensureResendLoop();
@@ -1602,6 +1682,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         var seenKey = msg.seq+'|'+msg.type;
         if(NET.seen.has(seenKey)){ netLog('重複メッセージを破棄 #'+msg.seq+' '+msg.type); return; }
         NET.seen.add(seenKey);
+        if(NET.seen.size > 3000) NET.seen.clear(); // 重複チェック履歴の肥大化防止
         netLog('受信(重要 #'+msg.seq+') '+msg.type);
         handleCritical(msg.type, msg.data||{});
       }
