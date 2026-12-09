@@ -212,7 +212,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <body>
 <!-- ================= SLOT SCREEN ================= -->
 <div id="slotScreen">
-<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 1</div>
+<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 2</div>
 <div class="slot-wrap">
 <div class="game-title">
 <div class="big">発掘マン<br />go on 2027へ</div>
@@ -234,7 +234,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="gameScreen">
 <div id="gl"></div>
 <div class="ver-banner" style="position:absolute;top:0;left:0;right:0;z-index:8;">
-<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 1
+<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 2
 </div>
 <div id="hudTL" class="hud" style="top:36px;">
 <div class="card">
@@ -378,10 +378,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       };
     }
     /* ============================================================
-       発掘マン go on 2027へ  バージョン 1
+       発掘マン go on 2027へ  バージョン 2
        掘る→集める→売る→強化する→もっと深く。王道ループのみ。
        ============================================================ */
-    var GAME_VERSION = '1';
+    var GAME_VERSION = '2';
     var $ = function(id){ return document.getElementById(id); };
     var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
     var fmt = function(n){ return Math.floor(n).toLocaleString('ja-JP'); };
@@ -661,6 +661,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       if(!_c1) _c1 = new THREE.Color();
       if(b===-1){ _c1.setHex(0x1c1a20); return _c1; }
       if(b>=0 && b<100){ _c1.setHex(ORES[b][5]); return _c1; }
+      if(y===-1){ // 地表の1層は「掘れる草ブロック」として草グリーンにする
+        _c1.setHex(hash3(x,y,z,777)<0.5 ? 0x69a84f : 0x5da244);
+        return _c1;
+      }
       var L = layerOfCell(y);
       _c1.setHex(hash3(x,y,z,777)<0.5 ? L.col : L.col2);
       return _c1;
@@ -713,6 +717,26 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       sp.scale.set(1.7, 0.42, 1); sp.position.y = 1.15;
       return sp;
     }
+    function makeNoiseTexture(){
+      // 単色ベタ塗りを避けるための粒状ノイズテクスチャ（ブロック・地面共用）
+      var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#dcdcdc'; ctx.fillRect(0,0,128,128);
+      var i, g;
+      for(i=0;i<2400;i++){
+        g = 150 + Math.floor(Math.random()*106);
+        ctx.fillStyle = 'rgb('+g+','+g+','+g+')';
+        ctx.fillRect(Math.random()*128, Math.random()*128, 1+Math.random()*3, 1+Math.random()*3);
+      }
+      for(i=0;i<110;i++){
+        g = 118 + Math.floor(Math.random()*70);
+        ctx.fillStyle = 'rgba('+g+','+g+','+g+',0.45)';
+        ctx.fillRect(Math.random()*128, Math.random()*128, 4+Math.random()*5, 3+Math.random()*3);
+      }
+      var tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
     function initThree(){
       var gl = $('gl');
       renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
@@ -727,7 +751,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       sunLight = new THREE.DirectionalLight(0xfff2cc, 0.9); sunLight.position.set(6,12,4); scene.add(sunLight);
       playerLight = new THREE.PointLight(0xffe9b0, 1.2, 7, 1.2); scene.add(playerLight);
       var geo = new THREE.BoxGeometry(1,1,1);
-      var mat = new THREE.MeshStandardMaterial({ roughness:0.95, metalness:0.02 });
+      var mat = new THREE.MeshStandardMaterial({ roughness:0.95, metalness:0.02, map:makeNoiseTexture() });
       var cap = (RENDER_R*2+1)*(RENDER_R*2+1)*(RENDER_UP+RENDER_DOWN+1);
       WORLD_CAP = cap;
       worldMesh = new THREE.InstancedMesh(geo, mat, cap);
@@ -739,10 +763,20 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         new THREE.LineBasicMaterial({ color:0xffcf5c }));
       hlBox.visible = false; scene.add(hlBox);
       dummy = new THREE.Object3D(); tmpColor = new THREE.Color();
-      // surface dressing: grass rim + shop stall + sign (surface only, no gimmicks)
-      var grass = new THREE.Mesh(new THREE.BoxGeometry((WORLD_R*2+7), 0.5, (WORLD_R*2+7)),
-        new THREE.MeshStandardMaterial({ color:0x69a84f, roughness:1 }));
-      grass.position.set(0, 0.26, 0); grass.name='grass'; scene.add(grass);
+      // surface dressing: grass apron OUTSIDE the diggable world + shop stall + sign.
+      // 以前は全面を覆う芝生ボックス（上面 y=0.51）が地面(y=0)より高く、
+      // スライムが半分埋まり、地下では視界を全部塞いでいた。掘れる範囲には置かない。
+      var apronTex = makeNoiseTexture(); apronTex.repeat.set(22,22);
+      var apronMat = new THREE.MeshStandardMaterial({ color:0x69a84f, roughness:1, map:apronTex });
+      var aIn = WORLD_R + 1, aOut = 72, aSpan = aOut - aIn;
+      function apron(w, d, px, pz){
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), apronMat);
+        m.position.set(px, -0.25, pz); m.name='grass'; scene.add(m);
+      }
+      apron(aOut*2, aSpan, 0, -(aIn + aSpan/2));
+      apron(aOut*2, aSpan, 0,  (aIn + aSpan/2));
+      apron(aSpan, aIn*2, -(aIn + aSpan/2), 0);
+      apron(aSpan, aIn*2,  (aIn + aSpan/2), 0);
       var stall = new THREE.Group();
       var wood = new THREE.MeshStandardMaterial({ color:0x8a5c2e, roughness:0.9 });
       var counter = new THREE.Mesh(new THREE.BoxGeometry(2.4,1,1), wood); counter.position.y=0.5; stall.add(counter);
@@ -753,7 +787,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         post.position.set(p[0],1.15,p[1]); stall.add(post);
       });
       var sign = makeNameSprite('お店', '#ffcf5c'); sign.position.y = 2.9; sign.scale.set(2.2,0.55,1); stall.add(sign);
-      stall.position.set(4.5, 0.5, -4.5); scene.add(stall);
+      stall.position.set(4.5, 0, -4.5); scene.add(stall);
       // a few decorative trees
       for(var ti=0; ti<7; ti++){
         var tr = new THREE.Group();
@@ -761,7 +795,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.85,10,8), new THREE.MeshStandardMaterial({ color:0x4d8f3a, roughness:1 }));
         leaf.position.y=1.5; leaf.scale.y=1.15; tr.add(leaf);
         var a = hash3(ti,7,3,42)*Math.PI*2, rr = 9+hash3(ti,1,9,42)*5;
-        tr.position.set(Math.cos(a)*rr, 0.5, Math.sin(a)*rr); scene.add(tr);
+        tr.position.set(Math.cos(a)*rr, 0, Math.sin(a)*rr); scene.add(tr);
       }
       window.addEventListener('resize', onResize);
     }
@@ -857,6 +891,25 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       }
     }
     function depthNow(){ return Math.max(0, Math.round(1.0 - P.pos.y)); }
+    function resolveCamPos(dx, dy, dz){
+      // プレイヤーの頭から希望カメラ位置へ向かい、固体ブロックに入る手前で止める。
+      // これがないと地下ではカメラが岩盤の中や地表の上に残り、穴もスライムも見えなくなる。
+      var hx = P.pos.x, hy = P.pos.y + 0.85, hz = P.pos.z;
+      var vx = dx-hx, vy = dy-hy, vz = dz-hz;
+      var dist = Math.sqrt(vx*vx + vy*vy + vz*vz);
+      if(dist < 0.001) return { x:hx, y:hy, z:hz };
+      var steps = Math.max(1, Math.floor(dist/0.12));
+      var lx = hx, ly = hy, lz = hz;
+      for(var i=1;i<=steps;i++){
+        var t = i/steps;
+        var px = hx+vx*t, py = hy+vy*t, pz = hz+vz*t;
+        if(blockAt(Math.floor(px), Math.floor(py), Math.floor(pz)) !== null){
+          return { x:lx, y:ly, z:lz };
+        }
+        lx = px; ly = py; lz = pz;
+      }
+      return { x:dx, y:dy, z:dz };
+    }
     function updatePlayer(dt){
       var speed = 4.4 * BOOTS[S.bootsLv][0];
       var ix = stick.x, iz = stick.y;
@@ -917,7 +970,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var cxp = P.pos.x - Math.sin(camYaw)*Math.cos(camPitch)*cd;
       var czp = P.pos.z - Math.cos(camYaw)*Math.cos(camPitch)*cd;
       var cyp = P.pos.y + 1.1 + Math.sin(camPitch)*cd;
-      camera.position.lerp(new THREE.Vector3(cxp, Math.max(cyp, P.pos.y+0.7), czp), 1-Math.pow(0.0001,dt));
+      var camT = resolveCamPos(cxp, Math.max(cyp, P.pos.y+0.7), czp);
+      camera.position.lerp(new THREE.Vector3(camT.x, camT.y, camT.z), 1-Math.pow(0.0001,dt));
       camera.lookAt(P.pos.x, P.pos.y+0.75, P.pos.z);
       // records (対戦ワールドでは記録を汚さない)
       if(!vsWorld && dNow > S.deepest){
@@ -1136,7 +1190,14 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       $('mMission').addEventListener('click', function(){ SND.click(); renderMissions(); openSheet('missionSheet'); });
       $('mZukan').addEventListener('click', function(){ SND.click(); renderZukan(); openSheet('zukanSheet'); });
       $('mRecord').addEventListener('click', function(){ SND.click(); renderRecords(); openSheet('recordSheet'); });
-      $('mOnline').addEventListener('click', function(){ SND.click(); openSheet('onlineSheet'); });
+      $('mOnline').addEventListener('click', function(){
+        SND.click();
+        if(typeof Peer==='undefined'){
+          netLog('PeerJSライブラリが未読込です（ネット接続を確認して開き直してね）');
+          setNetStatus('通信ライブラリ未読込', 'ネット接続を確認して、ページを開き直してから通信を開いてね。', 'wait');
+        }
+        openSheet('onlineSheet');
+      });
       $('mHome').addEventListener('click', function(){
         SND.click();
         showDlg('タイトルへ戻る', 'セーブしてスロット選択に戻りますか？', '戻る', function(){ exitToSlots(); });
@@ -1424,9 +1485,16 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     var ICE_CONFIG = { iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun3.l.google.com:19302' },
+      { urls: 'stun:stun4.l.google.com:19302' },
       { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
       { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:a.relay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:a.relay.metered.ca:80?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:a.relay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turns:a.relay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
     ]};
     var NET = {
       peer:null, conn:null, role:null, mode:'coop', code:'',
@@ -1478,13 +1546,15 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function netSetupConn(conn){
       NET.conn = conn;
       conn.on('open', function(){
+        if(NET.conn !== conn) return; // リトライで差し替えた古い接続は無視
         netLog('データ接続が開きました');
         netSendCritical('hello', { ver:GAME_VERSION, name:S.name, mode:NET.mode });
         if(NET.role==='host') setNetStatus('接続完了！', '相手とつながったよ。まもなくゲーム開始…', 'ok');
         else setNetStatus('接続完了！', 'ホストとつながったよ。まもなくゲーム開始…', 'ok');
       });
-      conn.on('data', function(msg){ netOnData(msg); });
+      conn.on('data', function(msg){ if(NET.conn === conn) netOnData(msg); });
       conn.on('close', function(){
+        if(NET.conn !== conn){ netLog('古い接続の close を無視'); return; }
         // 本当の close だけを切断とみなす
         netLog('接続が閉じられました（close）');
         onNetDisconnect();
@@ -1504,6 +1574,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
             } else if(st==='connected' || st==='completed'){
               if(NET.state==='playing') setNetStatus('接続完了！', 'オンラインでプレイ中', 'ok');
             } else if(st==='failed'){
+              netLog('ICE failed → restartIce を試みます');
+              try{ if(conn.peerConnection && conn.peerConnection.restartIce) conn.peerConnection.restartIce(); }catch(e){}
               setNetStatus('接続が不安定…', '再接続を試みているよ。ダメな時は「再送」ボタンや開き直しを試してね。', 'wait');
             }
           };
@@ -1693,7 +1765,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         NET.peer = new Peer(PEER_PREFIX + NET.code, { config: ICE_CONFIG, debug: 0 });
       }catch(e){ netLog('Peer作成エラー: '+e.message); setNetStatus('エラー', 'もう一度試してね', 'wait'); return; }
       NET.peer.on('open', function(id){
-        NET.state = 'hosting';
+        NET.state = 'hosting'; NET.hostRetry = 0;
         $('netHome').style.display = 'none'; $('netRoom').style.display = 'block';
         $('roomCodeView').textContent = NET.code;
         setNetStatus('相手を待っています…', '友達にコード「'+NET.code+'」を教えて、参加してもらおう', 'wait');
@@ -1701,9 +1773,23 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       });
       NET.peer.on('connection', function(conn){ netLog('相手が接続してきた'); netSetupConn(conn); });
       NET.peer.on('error', function(err){
-        netLog('Peerエラー（継続します）: '+(err && err.type ? err.type : err));
-        if(err && err.type==='unavailable-id'){ NET.code = randCode(); toast('コードが重なったので変えたよ', 'warn'); }
-        // 軽微なエラーでは操作を止めない
+        var et = err && err.type ? err.type : '';
+        netLog('Peerエラー: '+(et || err));
+        if(et==='unavailable-id'){
+          // コードが他のルームと重なった → 表示と実コードがずれないよう、新しいコードで作り直す
+          NET.hostRetry = (NET.hostRetry||0) + 1;
+          if(NET.hostRetry <= 3){
+            netLog('コードが重なったので、新しいコードでルームを作り直します（'+NET.hostRetry+'回目）');
+            setNetStatus('ルームを作り直しています…', 'コードが重なったので、別のコードで作り直しているよ', 'wait');
+            setTimeout(function(){ if(NET.role==='host' && NET.state!=='playing') netHost(); }, 700);
+          } else {
+            setNetStatus('ルームを作れなかった…', '何度もコードが重なったよ。少し待ってから、もう一度「ルームを作る」を押してね。', 'wait');
+          }
+        } else if(et==='network' || et==='server-error' || et==='socket-error' || et==='socket-closed'){
+          // 通信サーバー自体につながらなかった時は、小さなログだけでなく状態表示にも出す
+          setNetStatus('通信サーバーにつながらなかった…', 'ネット接続を確認して、ページを開き直してからもう一度試してね。', 'wait');
+        }
+        // それ以外の軽微なエラーでは操作を止めない
       });
       NET.peer.on('disconnected', function(){
         netLog('シグナリング切断 → 再接続を試みます');
@@ -1733,11 +1819,23 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
             setNetStatus('接続中…（時間がかかっています）', '友達がルームを開いているか、コードが合っているか確認してね。「再送」ボタンも試せるよ。', 'wait');
           }
         }, 12000);
+        setTimeout(function(){
+          // 開かないままなら、黙って固まらず自動でもう一度だけ接続し直す
+          if(NET.role==='guest' && NET.state!=='playing' && NET.peer && !NET.peer.destroyed && (!NET.conn || !NET.conn.open)){
+            netLog('接続が開かないため、自動でもう一度接続します');
+            setNetStatus('接続し直しています…', 'ホストへの接続を自動でもう一度試しているよ。そのまま待ってね。', 'wait');
+            var conn2 = NET.peer.connect(PEER_PREFIX + code, { reliable: true });
+            netSetupConn(conn2);
+          }
+        }, 18000);
       });
       NET.peer.on('error', function(err){
-        netLog('Peerエラー（継続します）: '+(err && err.type ? err.type : err));
-        if(err && err.type==='peer-unavailable'){
+        var et = err && err.type ? err.type : '';
+        netLog('Peerエラー: '+(et || err));
+        if(et==='peer-unavailable'){
           setNetStatus('相手が見つからない…', 'コードが違うか、友達がまだルームを開いていないみたい。確認して「再送」か、もう一度参加してね。', 'wait');
+        } else if(et==='network' || et==='server-error' || et==='socket-error' || et==='socket-closed'){
+          setNetStatus('通信サーバーにつながらなかった…', 'ネット接続を確認して、ページを開き直してからもう一度試してね。', 'wait');
         }
       });
       NET.peer.on('disconnected', function(){
