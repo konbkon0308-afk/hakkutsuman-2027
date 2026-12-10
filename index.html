@@ -98,6 +98,13 @@ background:rgba(0,0,0,.62); padding:6px 14px; border-radius:14px; display:none; 
 #targetInfo .hpbar{ width:172px; height:11px; background:#000; border:1.5px solid rgba(255,255,255,.45); border-radius:6px; margin:5px auto 0; overflow:hidden;}
 #targetInfo .hpbar i{ display:block; height:100%; background:var(--green); transition:width .07s linear;}
 #targetHpNum{ font-size:12px; color:var(--sub); margin-left:6px; white-space:nowrap;}
+/* crosshair (一人称の照準) */
+#crosshair{ position:absolute; left:50%; top:50%; width:26px; height:26px; transform:translate(-50%,-50%);
+z-index:5; pointer-events:none; opacity:.92;}
+#crosshair::before,#crosshair::after{ content:""; position:absolute; background:#fff;
+box-shadow:0 0 3px rgba(0,0,0,.9), 0 0 1px rgba(0,0,0,.9);}
+#crosshair::before{ left:50%; top:0; width:2px; height:100%; transform:translateX(-50%);}
+#crosshair::after{ top:50%; left:0; height:2px; width:100%; transform:translateY(-50%);}
 /* menu buttons */
 #menuBtns{ position:absolute; right:8px; top:110px; display:flex; flex-direction:column; gap:7px; z-index:6;}
 #menuBtns button{ pointer-events:auto; width:52px; height:52px; border-radius:14px; border:2px solid var(--line);
@@ -213,7 +220,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <body>
 <!-- ================= SLOT SCREEN ================= -->
 <div id="slotScreen">
-<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 3</div>
+<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 5</div>
 <div class="slot-wrap">
 <div class="game-title">
 <div class="big">発掘マン<br />go on 2027へ</div>
@@ -223,9 +230,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="slotList"></div>
 <div class="howto">
 <br />
-・左下スティックで移動、⛏️ボタンで前のブロック、⬇ボタンで足もとを掘るよ。<br />
-・鉱石を掘ったら地上にもどって売ろう。お金で道具を強化できるよ。<br />
-・PC： WASD/矢印キー移動、J/Z＝前を掘る、K/X＝下を掘る、Space＝ジャンプ、ドラッグでカメラ。<br />
+・一人称視点だよ。左下スティックで移動、画面ドラッグで見回す。中央の照準（＋）を合わせたブロックを⛏️ボタンで掘るよ。⬇ボタンは足もと専用。<br />
+・鉱石を掘ったら地上にもどって売ろう。お金で道具のほかに「身体強化」「移動速度」「お金の効率（売却価格アップ）」も強化できるよ。<br />
+・地上は歩く場所で景色が変わるよ：中心は草原、西は森林、東は砂漠、北は雪山、南は火口。地下は深さ1,500mまで続いているよ。<br />
+・PC： WASD/矢印キー移動、J/Z＝照準の先を掘る、K/X＝下を掘る、Space＝ジャンプ、ドラッグで見回す。<br />
 ・セーブはスロットごとに自動保存（バックアップ付きで消えにくいよ）。
 </div>
 </div>
@@ -235,7 +243,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="gameScreen">
 <div id="gl"></div>
 <div class="ver-banner" style="position:absolute;top:0;left:0;right:0;z-index:8;">
-<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 3
+<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 5
 </div>
 <div id="hudTL" class="hud" style="top:36px;">
 <div class="card">
@@ -257,6 +265,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 </div>
 <div id="vsHud"></div>
 <div id="targetInfo"><span id="targetName"></span><span id="targetHpNum"></span><div class="hpbar"><i id="targetHp" style="width:100%"></i></div></div>
+<div id="crosshair"></div>
 <div id="menuBtns">
 <button id="mShop"><span class="ic">🏪</span>店</button>
 <button id="mMission"><span class="ic">📋</span>依頼</button>
@@ -284,9 +293,11 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="sellArea"></div>
 <div class="tabs" id="shopTabs">
 <button data-tab="tool" class="on">⛏️ 道具</button>
+<button data-tab="body">💪 身体</button>
+<button data-tab="speed">👢 速度</button>
+<button data-tab="money">💹 金効率</button>
 <button data-tab="bag">🎒 バッグ</button>
 <button data-tab="light">🔦 ライト</button>
-<button data-tab="boots">👢 ブーツ</button>
 </div>
 <div id="shopList"></div>
 </div>
@@ -379,10 +390,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       };
     }
     /* ============================================================
-       発掘マン go on 2027へ  バージョン 3
+       発掘マン go on 2027へ  バージョン 5
        掘る→集める→売る→強化する→もっと深く。王道ループのみ。
+       v5: 深さ1500m・鉱石90種・強化6系統（道具/身体/速度/金効率/バッグ/ライト）
+           ・地上バイオーム（草原/森林/砂漠/雪山/火口）
        ============================================================ */
-    var GAME_VERSION = '3';
+    var GAME_VERSION = '5';
     var $ = function(id){ return document.getElementById(id); };
     var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
     var fmt = function(n){ return Math.floor(n).toLocaleString('ja-JP'); };
@@ -440,10 +453,26 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       { name:'玄武岩層', from:100, to:149, hard:22, col:0x3f4249, col2:0x33363c },
       { name:'深淵層',   from:150, to:219, hard:34, col:0x35334d, col2:0x2b2a40 },
       { name:'マントル層',from:220, to:299, hard:52, col:0x59302a, col2:0x4a2822 },
-      { name:'コア層',   from:300, to:99999, hard:80, col:0x33262e, col2:0x2a1f27 }
+      { name:'コア層',   from:300, to:449, hard:80, col:0x33262e, col2:0x2a1f27 },
+      { name:'冥府層',   from:450, to:599, hard:115, col:0x2e2438, col2:0x251c2e },
+      { name:'星核層',   from:600, to:799, hard:160, col:0x1f2c47, col2:0x182238 },
+      { name:'暗黒層',   from:800, to:999, hard:215, col:0x191922, col2:0x12121a },
+      { name:'創世層',   from:1000,to:99999, hard:290, col:0x2e2416, col2:0x241b10 }
     ];
     function layerAt(depth){ for(var i=0;i<LAYERS.length;i++){ if(depth>=LAYERS[i].from && depth<=LAYERS[i].to) return LAYERS[i]; } return LAYERS[LAYERS.length-1]; }
-    /* 鉱石 58種: [名前, 売値¥, 出現する深さfrom, to, 重み, 色] */
+    /* バイオーム（地上のマップ変化）: 0草原 1森林 2砂漠 3雪山 4火口
+       中心は草原、西=森林、東=砂漠、北=雪山、南=火口 */
+    var BIOMES = ['草原','森林','砂漠','雪山','火口'];
+    var BIOME_SURF = [[0x69a84f,0x5da244],[0x3e7d32,0x356e2b],[0xe3c878,0xd9ba63],[0xf2f5f7,0xdfe8ee],[0x4c3a34,0x5a332a]];
+    var BIOME_SOIL = [0x8a6a42,0x5d4630,0xcfa856,0xcfd8de,0x3a2a26];
+    var BIOME_SKY = [0x87b8e0,0x7fae94,0xe6cf9e,0xdcecf5,0xd88a5a];
+    var _skyCols = null;
+    function biomeAt(x,z){
+      if(Math.max(Math.abs(x),Math.abs(z)) <= 7) return 0;
+      if(Math.abs(x) >= Math.abs(z)) return x>0 ? 2 : 1;
+      return z>0 ? 4 : 3;
+    }
+    /* 鉱石 90種: [名前, 売値¥, 出現する深さfrom, to, 重み, 色] */
     var ORES = [
       ['小石',30,1,40,90,0x9a8f83],['石炭',60,2,80,80,0x35302b],['粘土',45,1,30,70,0xb08968],
       ['銅鉱石',130,5,90,60,0xd07c46],['錫鉱石',160,8,70,45,0xb8bcc0],['琥珀',320,10,60,22,0xf0a824],
@@ -464,7 +493,18 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       ['ムスグラバイト',55000,230,440,3,0x9373d8],['パイナイト',68000,250,460,3,0xb2603e],['グランディディエライト',82000,270,480,2,0x3fae9e],
       ['深層結晶',90000,280,9999,3,0x86ecff],['マントルオパール',110000,300,9999,2,0xffb2e2],['レッドダイヤ',120000,300,9999,2,0xff4d63],
       ['ブルーダイヤ',150000,320,9999,2,0x4d94ff],['コアダイヤ',200000,350,9999,1,0xfff2b0],['星屑鉱石',260000,380,9999,1,0xffe98a],
-      ['2027クリスタル',500000,420,9999,1,0xb4fff0]
+      ['2027クリスタル',500000,420,9999,1,0xb4fff0],
+      ['カーネリアン',780,20,90,18,0xe86a3c],['アゲート',950,15,100,18,0xd8b48a],['スモーキークォーツ',1500,30,140,14,0x8a7a6a],
+      ['ブラッドストーン',2300,50,190,12,0x7a2a2a],['サンストーン',2650,38,160,12,0xf2a54e],['ムーンストーン',3100,45,170,11,0xe8ecf4],
+      ['トルマリン',3400,55,210,10,0xe86a92],['ペリドット',2750,42,175,12,0x9ed84f],['スピネル',3950,62,235,9,0xd84f6a],
+      ['ジルコン',4700,88,265,8,0xc9a86a],['モルガナイト',5400,85,255,8,0xf7c8d8],['インペリアルトパーズ',6900,120,300,6,0xff9e2e],
+      ['溶岩オパール',175000,250,9999,3,0xff7a3c],['マグマ水晶',235000,280,9999,3,0xffb03a],['虹オパール',295000,310,9999,2,0xf2e8ff],
+      ['黒ダイヤ',330000,330,9999,2,0x3a3a44],['古代の化石',880000,380,9999,2,0xcbb490],['冥府の黒水晶',420000,450,9999,2,0x4a2a6e],
+      ['冥王石',520000,470,9999,2,0x6e3ad8],['太陽の欠片',1400000,520,9999,2,0xffd23c],['星核結晶',680000,600,9999,2,0x8ab8ff],
+      ['銀河オパール',760000,620,9999,2,0xb48aff],['月の雫',1650000,700,9999,1,0xd8ecff],['暗黒ダイヤ',980000,800,9999,2,0x22222e],
+      ['虚無水晶',1150000,820,9999,1,0x1a1a2e],['竜の牙',2100000,900,9999,1,0xf2ead8],['創世オパール',2600000,1000,9999,1,0xffe8b0],
+      ['時空結晶',3200000,1050,9999,1,0x7ae8d8],['反物質鉱石',4500000,1150,9999,1,0xd84fff],['2027ダイヤ',6000000,1250,9999,1,0x9ff5e2],
+      ['宇宙の核',9000000,1350,9999,1,0xfff6d8],['創世の石',12000000,1420,9999,1,0xffffff]
     ];
     var ORE_TOTAL_W = 0; ORES.forEach(function(o){ ORE_TOTAL_W += o[4]; });
     /* 掘る道具: [名前, 掘る力, 掘る間隔ms, 価格¥] */
@@ -472,12 +512,20 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       ['木のシャベル',1,420,0],['石のシャベル',2,400,800],['銅のツルハシ',3,370,2500],
       ['鉄のツルハシ',5,340,6500],['鋼のツルハシ',7,310,16000],['強化ドリル',10,280,40000],
       ['チタンドリル',14,250,98000],['ダイヤドリル',19,220,250000],['プラズマドリル',26,190,620000],
-      ['マグマカッター',35,160,1550000],['オリハルコンドリル',47,130,4200000],['星屑ドリル',62,100,12000000]
+      ['マグマカッター',35,160,1550000],['オリハルコンドリル',47,130,4200000],['星屑ドリル',62,100,12000000],
+      ['量子ドリル',80,88,30000000],['反物質ドリル',105,80,75000000],['時空カッター',135,72,180000000],
+      ['次元ドリル',170,66,420000000],['銀河ドリル',215,60,950000000],['宇宙開闢ドリル',270,55,2000000000],
+      ['2027ドリル',340,50,4200000000],['創世ドリル',460,45,8000000000]
     ];
-    var BAGS = [[10,0],[25,1200],[50,4500],[100,14000],[200,42000],[400,120000],[800,350000],[1600,1000000]];
-    var LIGHTS = [[6,0],[9,3000],[13,12000],[18,45000],[26,150000]];
-    var BATTS = [[90,0],[180,2500],[360,9000],[720,30000],[1500,90000]];
-    var BOOTS = [[1,0],[1.15,3500],[1.3,13000],[1.5,48000]];
+    var BAGS = [[10,0],[25,1200],[50,4500],[100,14000],[200,42000],[400,120000],[800,350000],[1600,1000000],[3200,2800000],[6400,8000000]];
+    var LIGHTS = [[6,0],[9,3000],[13,12000],[18,45000],[26,150000],[38,420000],[55,1200000],[80,3500000]];
+    var BATTS = [[90,0],[180,2500],[360,9000],[720,30000],[1500,90000],[2700,260000],[4800,750000],[9000,2200000]];
+    /* 移動速度: [速度倍率, 価格¥]（セーブ項目は従来どおり bootsLv に保存） */
+    var SPEEDS = [[1,0],[1.15,3500],[1.3,13000],[1.5,48000],[1.7,150000],[1.95,450000],[2.25,1300000],[2.6,3800000]];
+    /* 身体強化: [ジャンプ力倍率, 落下速度倍率, 価格¥] 落下がゆっくり＝深く潜っても安全 */
+    var BODYS = [[1,1,0],[1.08,0.94,6000],[1.16,0.88,18000],[1.25,0.82,52000],[1.34,0.77,150000],[1.43,0.72,430000],[1.52,0.67,1200000],[1.62,0.62,3400000]];
+    /* お金の効率: [売却価格倍率, 価格¥] */
+    var MONEYS = [[1,0],[1.1,8000],[1.25,30000],[1.45,100000],[1.7,320000],[2.0,950000],[2.4,2800000],[3.0,8000000]];
     /* ミッション: type: dig/depth/ore/earned/species  target, reward¥ */
     var MISSIONS = [
       { id:'m1',  t:'初めての発掘',     type:'dig',    target:10,      reward:300 },
@@ -499,9 +547,20 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       { id:'m17', t:'ダイヤを3個',     type:'ore', ore:'ダイヤモンド', target:3, reward:120000 },
       { id:'m18', t:'図鑑30種コンプ',  type:'species', target:30,     reward:150000 },
       { id:'m19', t:'深さ300m到達',    type:'depth',  target:300,     reward:200000 },
-      { id:'m20', t:'深さ500m到達',    type:'depth',  target:500,     reward:1000000 }
+      { id:'m20', t:'深さ500m到達',    type:'depth',  target:500,     reward:1000000 },
+      { id:'m21', t:'掘削2,000ブロック', type:'dig',  target:2000,    reward:300000 },
+      { id:'m22', t:'深さ700m到達',    type:'depth',  target:700,     reward:3000000 },
+      { id:'m23', t:'累計売上¥5,000,000', type:'earned', target:5000000, reward:1500000 },
+      { id:'m24', t:'図鑑60種コンプ',  type:'species', target:60,     reward:2000000 },
+      { id:'m25', t:'深さ1,000m到達',  type:'depth',  target:1000,    reward:6000000 },
+      { id:'m26', t:'コアダイヤを1個', type:'ore', ore:'コアダイヤ', target:1, reward:1000000 },
+      { id:'m27', t:'掘削10,000ブロック', type:'dig', target:10000,   reward:3000000 },
+      { id:'m28', t:'累計売上¥50,000,000', type:'earned', target:50000000, reward:8000000 },
+      { id:'m29', t:'図鑑90種コンプリート', type:'species', target:90, reward:15000000 },
+      { id:'m30', t:'2027クリスタルを1個', type:'ore', ore:'2027クリスタル', target:1, reward:5000000 },
+      { id:'m31', t:'深さ1,500m・世界の底', type:'depth', target:1500, reward:30000000 }
     ];
-    var MILESTONES = [10,25,50,75,100,150,200,250,300,400,500];
+    var MILESTONES = [10,25,50,75,100,150,200,250,300,400,500,650,800,1000,1250,1500];
     var ACHS = [
       { id:'a1',  t:'初掘削',           check:function(s){ return s.stats.dug>=1; },        d:'ブロックを初めて掘った' },
       { id:'a2',  t:'掘削職人',         check:function(s){ return s.stats.dug>=1000; },     d:'累計1,000ブロック掘削' },
@@ -516,7 +575,17 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       { id:'a11', t:'図鑑マスター',     check:function(s){ return speciesCount(s)>=40; },   d:'鉱石図鑑40種発見' },
       { id:'a12', t:'ダイヤハンター',   check:function(s){ return (s.zukan[oreIdx('ダイヤモンド')]||0)>=1; }, d:'ダイヤモンドを発掘' },
       { id:'a13', t:'最強の道具',       check:function(s){ return s.tool>=TOOLS.length-1; }, d:'掘る道具を最終段階まで強化' },
-      { id:'a14', t:'伝説の発掘マン',   check:function(s){ return s.deepest>=500; },        d:'深さ500mに到達' }
+      { id:'a14', t:'伝説の発掘マン',   check:function(s){ return s.deepest>=500; },        d:'深さ500mに到達' },
+      { id:'a15', t:'冥府到達者',       check:function(s){ return s.deepest>=450; },        d:'冥府層に到達' },
+      { id:'a16', t:'星核到達者',       check:function(s){ return s.deepest>=600; },        d:'星核層に到達' },
+      { id:'a17', t:'深さ1,000m',       check:function(s){ return s.deepest>=1000; },       d:'深さ1,000mに到達' },
+      { id:'a18', t:'世界の底',         check:function(s){ return s.deepest>=1500; },       d:'深さ1,500m・世界の底に到達' },
+      { id:'a19', t:'売上¥10,000,000',  check:function(s){ return s.stats.earned>=10000000; }, d:'累計売上が¥10,000,000' },
+      { id:'a20', t:'売上¥100,000,000', check:function(s){ return s.stats.earned>=100000000; }, d:'累計売上が¥100,000,000' },
+      { id:'a21', t:'図鑑グランドマスター', check:function(s){ return speciesCount(s)>=60; }, d:'鉱石図鑑60種発見' },
+      { id:'a22', t:'図鑑コンプリート', check:function(s){ return speciesCount(s)>=ORES.length; }, d:'鉱石図鑑を全種コンプリート' },
+      { id:'a23', t:'2027ハンター',     check:function(s){ return (s.zukan[oreIdx('2027クリスタル')]||0)>=1; }, d:'2027クリスタルを発掘' },
+      { id:'a24', t:'フル強化',         check:function(s){ return s.tool>=TOOLS.length-1 && s.bagLv>=BAGS.length-1 && s.lightLv>=LIGHTS.length-1 && s.battLv>=BATTS.length-1 && (s.bootsLv||0)>=SPEEDS.length-1 && (s.bodyLv||0)>=BODYS.length-1 && (s.moneyLv||0)>=MONEYS.length-1; }, d:'全ての強化を最大まで上げた' }
     ];
     function oreIdx(name){ for(var i=0;i<ORES.length;i++) if(ORES[i][0]===name) return i; return -1; }
     function speciesCount(s){ var n=0; for(var k in s.zukan) if(s.zukan[k]>0) n++; return n; }
@@ -528,7 +597,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function slotKey(i){ return 'hakkutsu2027_slot'+i; }
     function defaultSave(name, color){
       return { v:1, name:name||'発掘マン', color:color, money:0,
-        tool:0, bagLv:0, lightLv:0, battLv:0, bootsLv:0,
+        tool:0, bagLv:0, lightLv:0, battLv:0, bootsLv:0, bodyLv:0, moneyLv:0,
         bag:{}, zukan:{}, dug:[], deepest:0,
         stats:{ dug:0, earned:0, sold:0, play:0 },
         missionsDone:[], achs:[], seed:(Math.random()*1e9)|0,
@@ -634,7 +703,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function blockAt(x,y,z){
       if(y>=0) return null;
       if(!inWorld(x,z)) return -1;
-      if(y<=-560) return -1;
+      if(y<=-1500) return -1;
       if(dugSet.has(key3(x,y,z))) return null;
       var depth = -y;
       var r = hash3(x,y,z,WORLD_SEED);
@@ -662,8 +731,14 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       if(!_c1) _c1 = new THREE.Color();
       if(b===-1){ _c1.setHex(0x1c1a20); return _c1; }
       if(b>=0 && b<100){ _c1.setHex(ORES[b][5]); return _c1; }
-      if(y===-1){ // 地表の1層は「掘れる草ブロック」として草グリーンにする
-        _c1.setHex(hash3(x,y,z,777)<0.5 ? 0x69a84f : 0x5da244);
+      if(y===-1){ // 地表の1層はバイオームで色が変わる（草原=緑／森林=深緑／砂漠=砂色／雪山=白／火口=灰）
+        var bm = biomeAt(x,z);
+        if(bm===4 && hash3(x,y,z,778)<0.10){ _c1.setHex(0xd8541e); return _c1; } // 火口の溶岩パッチ
+        _c1.setHex(BIOME_SURF[bm][hash3(x,y,z,777)<0.5 ? 0 : 1]);
+        return _c1;
+      }
+      if(y===-2){ // 地表のすぐ下はバイオームの土の色
+        _c1.setHex(BIOME_SOIL[biomeAt(x,z)]);
         return _c1;
       }
       var L = layerOfCell(y);
@@ -720,6 +795,94 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       sp.scale.set(1.7, 0.42, 1); sp.position.y = 1.15;
       return sp;
     }
+    /* ---------------- 一人称の手元ツール（マイクラ風ビューモデル） ----------------
+       カメラの子として右下に持たせる。道具Lvで形そのものが変わる：
+       Lv0-1 シャベル → Lv2-4 ツルハシ → Lv5-11 ドリル（色・発光が段階的に豪華に） */
+    var toolGroup = null, toolLvShown = -1, toolSwing = 0;
+    function toolMat(c, e, ei, metal){
+      return new THREE.MeshStandardMaterial({ color:c, roughness:0.5, metalness:metal||0.2, emissive:e||0x000000, emissiveIntensity:ei||0 });
+    }
+    function buildToolModel(lv){
+      var g = new THREE.Group();
+      function box(w,h,d,mat,x,y,z,rz){
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+        m.position.set(x,y,z); if(rz) m.rotation.z = rz; g.add(m); return m;
+      }
+      function cyl(rt,rb,len,mat,x,y,z,rx){
+        var m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,len,12), mat);
+        m.position.set(x,y,z); if(rx) m.rotation.x = rx; g.add(m); return m;
+      }
+      var wood = toolMat(0x9a6a38, 0, 0, 0.05), woodD = toolMat(0x6e4a24, 0, 0, 0.05);
+      if(lv<=1){
+        // シャベル：木の柄＋平たい刃（Lv1は石の刃）
+        var blade = lv===0 ? toolMat(0xb08048, 0, 0, 0.05) : toolMat(0x9a9a9a, 0, 0, 0.35);
+        cyl(0.032, 0.032, 0.52, wood, 0, 0, -0.1, Math.PI/2);
+        box(0.09, 0.05, 0.12, woodD, 0, 0, 0.18);
+        var bl = box(0.17, 0.24, 0.03, blade, 0, -0.03, -0.42); bl.rotation.x = 0.25;
+      } else if(lv<=4){
+        // ツルハシ：柄＋両側へ反った頭（銅→鉄→鋼で金属色が変化）
+        var headC = [0xd07c46, 0xc9ced6, 0x93a7ba][lv-2];
+        var head = toolMat(headC, 0, 0, 0.75);
+        cyl(0.032, 0.032, 0.55, lv===2 ? wood : woodD, 0, 0, -0.08, Math.PI/2);
+        box(0.1, 0.09, 0.14, head, 0, 0.02, -0.3);
+        var tl = box(0.3, 0.05, 0.06, head, -0.2, 0.06, -0.3); tl.rotation.z = 0.5;
+        var tr = box(0.3, 0.05, 0.06, head, 0.2, 0.06, -0.3); tr.rotation.z = -0.5;
+      } else {
+        // ドリル系：本体＋グリップ＋先細ビット。段階で本体色・発光が変わる
+        var conf = [
+          null, null, null, null, null,
+          { body:0xe8890c, bit:0xb9c2cc, glow:0x000000, gi:0 },   // 強化ドリル
+          { body:0x7f8ea0, bit:0xdfe9f2, glow:0x224455, gi:0.4 }, // チタンドリル
+          { body:0x2c4a6e, bit:0x9fe8ff, glow:0x3fb9d8, gi:0.9 }, // ダイヤドリル
+          { body:0x2a2438, bit:0xc07fff, glow:0x9a4dff, gi:1.4 }, // プラズマドリル
+          { body:0x40200f, bit:0xff7a26, glow:0xff5a00, gi:1.5 }, // マグマカッター
+          { body:0xc9a227, bit:0x51ff9e, glow:0x2fe07a, gi:1.1 }, // オリハルコンドリル
+          { body:0xe8dcc0, bit:0xfff2b0, glow:0xffdf6b, gi:1.3 }, // 星屑ドリル
+          { body:0x3a5a8a, bit:0xaee8ff, glow:0x4fd8e8, gi:1.2 }, // 量子ドリル
+          { body:0x2a1030, bit:0xe08aff, glow:0xc04dff, gi:1.6 }, // 反物質ドリル
+          { body:0x10303a, bit:0x7ae8d8, glow:0x2ee8c8, gi:1.4 }, // 時空カッター
+          { body:0x30183a, bit:0xff8ad8, glow:0xff4fc8, gi:1.5 }, // 次元ドリル
+          { body:0x1a2a5a, bit:0xb48aff, glow:0x7a4fff, gi:1.5 }, // 銀河ドリル
+          { body:0x4a2a10, bit:0xffc84f, glow:0xff9e2e, gi:1.6 }, // 宇宙開闢ドリル
+          { body:0x0f3a34, bit:0xb4fff0, glow:0x4fffd8, gi:1.6 }, // 2027ドリル
+          { body:0xf2ead8, bit:0xffffff, glow:0xfff2b0, gi:1.8 }  // 創世ドリル
+        ][lv];
+        var bodyM = toolMat(conf.body, conf.glow, conf.gi*0.35, 0.6);
+        var bitM = toolMat(conf.bit, conf.glow, conf.gi, 0.5);
+        box(0.15, 0.17, 0.36, bodyM, 0, 0, -0.05);
+        box(0.07, 0.16, 0.09, woodD, 0, -0.15, 0.08);
+        box(0.17, 0.06, 0.12, bitM, 0, 0.1, -0.05);
+        cyl(0.012, 0.06, 0.3, bitM, 0, 0, -0.38, Math.PI/2);
+        if(lv>=8){
+          var orb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color:conf.glow }));
+          orb.position.set(0, 0.12, -0.16); g.add(orb);
+        }
+        if(lv>=11){
+          box(0.05, 0.05, 0.05, toolMat(0xff9ecb, 0xff9ecb, 0.8), -0.1, 0.1, -0.05);
+          box(0.05, 0.05, 0.05, toolMat(0x4fd8e8, 0x4fd8e8, 0.8), 0.1, 0.1, -0.05);
+        }
+      }
+      return g;
+    }
+    function refreshToolModel(){
+      if(!camera || !S) return;
+      if(toolGroup){ camera.remove(toolGroup); toolGroup = null; }
+      toolGroup = buildToolModel(S.tool || 0);
+      toolGroup.position.set(0.52, -0.5, -0.75);
+      toolGroup.rotation.set(0.15, -0.25, 0);
+      camera.add(toolGroup);
+      toolLvShown = S.tool || 0;
+    }
+    function updateToolView(dt, now){
+      if(!toolGroup) return;
+      toolSwing = Math.max(0, toolSwing - dt*4.5);
+      var sw = Math.sin(toolSwing*Math.PI);
+      var moving = Math.hypot(P.vel.x, P.vel.z) > 0.4 && P.grounded;
+      var bob = moving ? Math.sin(P.walkT*1.6)*0.02 : Math.sin(now*0.002)*0.006;
+      toolGroup.position.y = -0.5 + bob;
+      toolGroup.position.z = -0.75 - sw*0.12;
+      toolGroup.rotation.x = 0.15 - sw*0.95; // 掘るたびに振り下ろす
+    }
     function makeNoiseTexture(){
       // 単色ベタ塗りを避けるための粒状ノイズテクスチャ（ブロック・地面共用）
       var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
@@ -749,7 +912,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x87b8e0);
       scene.fog = new THREE.Fog(0x87b8e0, 18, 46);
-      camera = new THREE.PerspectiveCamera(62, gl.clientWidth/gl.clientHeight, 0.1, 200);
+      camera = new THREE.PerspectiveCamera(70, gl.clientWidth/gl.clientHeight, 0.1, 200);
+      scene.add(camera); // 手元の道具（カメラの子オブジェクト）を描画するために必要
       FOG_DARK = new THREE.Color(0x060505); CAM_TMP = new THREE.Vector3();
       ambLight = new THREE.AmbientLight(0xffffff, 0.75); scene.add(ambLight);
       sunLight = new THREE.DirectionalLight(0xfff2cc, 0.9); sunLight.position.set(6,12,4); scene.add(sunLight);
@@ -780,16 +944,17 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       // 以前は全面を覆う芝生ボックス（上面 y=0.51）が地面(y=0)より高く、
       // スライムが半分埋まり、地下では視界を全部塞いでいた。掘れる範囲には置かない。
       var apronTex = makeNoiseTexture(); apronTex.repeat.set(22,22);
-      var apronMat = new THREE.MeshStandardMaterial({ color:0x69a84f, roughness:1, map:apronTex });
+      function apronMatFor(col){ return new THREE.MeshStandardMaterial({ color:col, roughness:1, map:apronTex }); }
       var aIn = WORLD_R + 1, aOut = 72, aSpan = aOut - aIn;
-      function apron(w, d, px, pz){
-        var m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), apronMat);
+      function apron(w, d, px, pz, mat){
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), mat);
         m.position.set(px, -0.25, pz); m.name='grass'; scene.add(m);
       }
-      apron(aOut*2, aSpan, 0, -(aIn + aSpan/2));
-      apron(aOut*2, aSpan, 0,  (aIn + aSpan/2));
-      apron(aSpan, aIn*2, -(aIn + aSpan/2), 0);
-      apron(aSpan, aIn*2,  (aIn + aSpan/2), 0);
+      // 掘れる範囲の外もバイオームの色で地平線まで続ける（北=雪山／南=火口／西=森林／東=砂漠）
+      apron(aOut*2, aSpan, 0, -(aIn + aSpan/2), apronMatFor(0xdfe9ef));
+      apron(aOut*2, aSpan, 0,  (aIn + aSpan/2), apronMatFor(0x4c3a34));
+      apron(aSpan, aIn*2, -(aIn + aSpan/2), 0, apronMatFor(0x3e7d32));
+      apron(aSpan, aIn*2,  (aIn + aSpan/2), 0, apronMatFor(0xe3c878));
       var stall = new THREE.Group();
       var wood = new THREE.MeshStandardMaterial({ color:0x8a5c2e, roughness:0.9 });
       var counter = new THREE.Mesh(new THREE.BoxGeometry(2.4,1,1), wood); counter.position.y=0.5; stall.add(counter);
@@ -801,15 +966,55 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       });
       var sign = makeNameSprite('お店', '#ffcf5c'); sign.position.y = 2.9; sign.scale.set(2.2,0.55,1); stall.add(sign);
       stall.position.set(4.5, 0, -4.5); scene.add(stall);
-      // a few decorative trees
-      for(var ti=0; ti<7; ti++){
+      // ---- バイオームごとの飾り ----
+      function decoTree(snowy, big){
         var tr = new THREE.Group();
-        var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1,7), wood); trunk.position.y=0.5; tr.add(trunk);
-        var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.85,10,8), new THREE.MeshStandardMaterial({ color:0x4d8f3a, roughness:1 }));
-        leaf.position.y=1.5; leaf.scale.y=1.15; tr.add(leaf);
-        var a = hash3(ti,7,3,42)*Math.PI*2, rr = 9+hash3(ti,1,9,42)*5;
-        tr.position.set(Math.cos(a)*rr, 0, Math.sin(a)*rr); scene.add(tr);
+        var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1.1,7), wood); trunk.position.y=0.55; tr.add(trunk);
+        if(snowy){
+          var c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95,1.5,8), new THREE.MeshStandardMaterial({ color:0x2e6b34, roughness:1 }));
+          c1.position.y=1.5; tr.add(c1);
+          var c2 = new THREE.Mesh(new THREE.ConeGeometry(0.62,1.1,8), new THREE.MeshStandardMaterial({ color:0xe9f2f5, roughness:1 }));
+          c2.position.y=2.25; tr.add(c2);
+        } else {
+          var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.9,10,8), new THREE.MeshStandardMaterial({ color:0x4d8f3a, roughness:1 }));
+          leaf.position.y=1.6; leaf.scale.y=1.15; tr.add(leaf);
+        }
+        if(big) tr.scale.setScalar(1.35);
+        return tr;
       }
+      function decoCactus(){
+        var g = new THREE.Group();
+        var cm = new THREE.MeshStandardMaterial({ color:0x3f9e4d, roughness:0.9 });
+        var main = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,1.5,8), cm); main.position.y=0.75; g.add(main);
+        var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.7,8), cm); arm.position.set(0.3,1.0,0); arm.rotation.z=-0.5; g.add(arm);
+        return g;
+      }
+      function decoVolcRock(i){
+        var g = new THREE.Group();
+        var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color:0x3a3230, roughness:1 }));
+        rock.position.y=0.3; rock.rotation.set(i*1.3, i*2.1, 0.4); g.add(rock);
+        if(i%2===0){
+          var lava = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.06,0.14), new THREE.MeshStandardMaterial({ color:0xff6a1e, emissive:0xff5a00, emissiveIntensity:1.6 }));
+          lava.position.y=0.62; lava.rotation.y=i; g.add(lava);
+        }
+        return g;
+      }
+      function decoFlower(i){
+        var g = new THREE.Group();
+        var cols = [0xff6b9e, 0xffcf5c, 0xffffff, 0xff8a5c];
+        var st = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.3,5), new THREE.MeshStandardMaterial({ color:0x3e7d32 }));
+        st.position.y=0.15; g.add(st);
+        var fl = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), new THREE.MeshBasicMaterial({ color:cols[i%4] }));
+        fl.position.y=0.34; g.add(fl);
+        return g;
+      }
+      var di, dp;
+      for(di=0; di<6; di++){ dp = decoTree(false, di%2===0); dp.position.set(-9-hash3(di,3,1,99)*4.5, 0, -11+hash3(di,5,2,99)*22); scene.add(dp); } // 森林（西）：大きな木
+      for(di=0; di<5; di++){ dp = decoTree(true, false); dp.position.set(-11+hash3(di,7,3,99)*22, 0, -9-hash3(di,9,4,99)*4.5); scene.add(dp); } // 雪山（北）：雪の針葉樹
+      for(di=0; di<5; di++){ dp = decoCactus(); dp.position.set(9+hash3(di,11,5,99)*4.5, 0, -11+hash3(di,13,6,99)*22); scene.add(dp); } // 砂漠（東）：サボテン
+      for(di=0; di<6; di++){ dp = decoVolcRock(di); dp.position.set(-11+hash3(di,15,7,99)*22, 0, 9+hash3(di,17,8,99)*4.5); scene.add(dp); } // 火口（南）：溶岩岩
+      for(di=0; di<3; di++){ dp = decoTree(false, false); dp.position.set(-6+di*6, 0, 6.5-(di%2)*13); scene.add(dp); } // 草原の木
+      for(di=0; di<8; di++){ dp = decoFlower(di); dp.position.set(-6+hash3(di,19,9,99)*12, 0, -6+hash3(di,21,10,99)*12); scene.add(dp); } // 草原の花
       window.addEventListener('resize', onResize);
     }
     function onResize(){
@@ -916,7 +1121,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       yaw: Math.PI, grounded:false, faceYaw: Math.PI,
       squash: 0, digSquash: 0, walkT: 0, battery: 90, wasGrounded: true
     };
-    var camYaw = Math.PI, camPitch = 0.42;
+    var camYaw = Math.PI, camPitch = 0.3; // camPitch: 一人称の見下ろし角（+で下向き、-で上向き）
     var keys = {};
     var stick = { x:0, y:0, active:false };
     var digHeld = { front:false, down:false };
@@ -986,7 +1191,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       return { x:dx, y:dy, z:dz };
     }
     function updatePlayer(dt){
-      var speed = 4.4 * BOOTS[S.bootsLv][0];
+      var speed = 4.4 * SPEEDS[S.bootsLv||0][0];
       var ix = stick.x, iz = stick.y;
       if(keys['KeyA']||keys['ArrowLeft']) ix -= 1;
       if(keys['KeyD']||keys['ArrowRight']) ix += 1;
@@ -1005,12 +1210,14 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         P.faceYaw += d * Math.min(1, dt*14);
         P.walkT += dt*11;
       }
-      P.vel.y -= 24*dt; if(P.vel.y<-30) P.vel.y=-30;
+      P.vel.y -= 24*dt;
+      var fallCap = -30 * BODYS[S.bodyLv||0][1]; // 身体強化で落下がゆっくりに（深く潜っても安全）
+      if(P.vel.y<fallCap) P.vel.y=fallCap;
       P.grounded = false;
       P.pos.x += P.vel.x*dt; collideAxis('x');
       P.pos.z += P.vel.z*dt; collideAxis('z');
       P.pos.y += P.vel.y*dt; collideAxis('y');
-      if(P.pos.y < -555) { P.pos.y = -555; P.vel.y = 0; P.grounded = true; }
+      if(P.pos.y < -1495) { P.pos.y = -1495; P.vel.y = 0; P.grounded = true; }
       if(!P.wasGrounded && P.grounded){ P.squash = Math.min(0.35, P.squash+0.28); }
       P.wasGrounded = P.grounded;
       // squash & stretch
@@ -1027,8 +1234,9 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       }
       // battery & light
       var dNow = depthNow();
-      if(dNow>0){ P.battery = Math.max(0, P.battery - dt); }
-      else { P.battery = BATTS[S.battLv][0]; }
+      // 電池の充電判定も深さではなく足元の高さで見る（地表で深さ1m表示でも減らないように）
+      if(P.pos.y >= -0.5){ P.battery = BATTS[S.battLv][0]; }
+      else { P.battery = Math.max(0, P.battery - dt); }
       var battFrac = P.battery / BATTS[S.battLv][0];
       var lr = LIGHTS[S.lightLv][0];
       playerLight.position.set(P.pos.x, P.pos.y+1.1, P.pos.z);
@@ -1037,17 +1245,22 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var depthDark = clamp(dNow/26, 0, 1);
       ambLight.intensity = 0.75 - depthDark*0.52;
       sunLight.intensity = 0.9 - depthDark*0.85;
-      var fogC = tmpColor.setHex(0x87b8e0).lerp(FOG_DARK, depthDark);
+      var fogC = tmpColor.setHex(0x87b8e0);
+      if(dNow<=3){ // 地上ではバイオームごとに空の色も変わる
+        if(!_skyCols) _skyCols = BIOME_SKY.map(function(h){ return new THREE.Color(h); });
+        fogC.lerp(_skyCols[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))], 0.45*(1-dNow/3));
+      }
+      fogC.lerp(FOG_DARK, depthDark);
       scene.background.copy(fogC); scene.fog.color.copy(fogC);
       scene.fog.near = 18 - depthDark*7; scene.fog.far = 46 - depthDark*20;
-      // camera follow
-      var cd = 6.4;
-      var cxp = P.pos.x - Math.sin(camYaw)*Math.cos(camPitch)*cd;
-      var czp = P.pos.z - Math.cos(camYaw)*Math.cos(camPitch)*cd;
-      var cyp = P.pos.y + 1.1 + Math.sin(camPitch)*cd;
-      var camT = resolveCamPos(cxp, Math.max(cyp, P.pos.y+0.7), czp);
-      camera.position.lerp(CAM_TMP.set(camT.x, camT.y, camT.z), 1-Math.pow(0.0001,dt));
-      camera.lookAt(P.pos.x, P.pos.y+0.75, P.pos.z);
+      // 一人称カメラ：頭の位置にカメラを置き、向いている方向そのままを見る。
+      // 三人称だと「どこを掘っているか」「足場がどうなっているか」が分かりにくかった。
+      P.faceYaw = camYaw;
+      camera.position.set(P.pos.x, P.pos.y + 0.62, P.pos.z);
+      var cpF = Math.cos(camPitch);
+      camera.lookAt(P.pos.x + Math.sin(camYaw)*cpF,
+                    P.pos.y + 0.62 - Math.sin(camPitch),
+                    P.pos.z + Math.cos(camYaw)*cpF);
       // records (対戦ワールドでは記録を汚さない)
       if(!vsWorld && dNow > S.deepest){
         var prev = S.deepest; S.deepest = dNow;
@@ -1065,13 +1278,43 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       if(!solidAt(fx+dx, y, fz+dz) && solidAt(fx+dx, y-1, fz+dz)) y = y-1;
       return { x:fx+dx, y:y, z:fz+dz };
     }
+    function viewTargetCell(){
+      // 一人称の視線の先にあるブロックを探す（目の位置から最大3.4mまで細かく走査、上限つき）。
+      // 「向いている先を掘る」感覚をはっきりさせるための要。
+      var ex = P.pos.x, ey = P.pos.y + 0.62, ez = P.pos.z;
+      var cp = Math.cos(camPitch);
+      var dx = Math.sin(camYaw)*cp, dy = -Math.sin(camPitch), dz = Math.cos(camYaw)*cp;
+      for(var d=0.1; d<=3.4; d+=0.05){
+        var cx = Math.floor(ex+dx*d), cy = Math.floor(ey+dy*d), cz = Math.floor(ez+dz*d);
+        var b = blockAt(cx, cy, cz);
+        if(b !== null){
+          if(b === -1) return null; // 岩盤・世界の外は掘れない
+          return { x:cx, y:cy, z:cz };
+        }
+      }
+      return null;
+    }
+    function updateAim(){
+      // 掘っていない時も照準の先のブロックを枠で示す（どこを掘るか一目で分かるように）
+      if(digHeld.front || digHeld.down) return;
+      var cell = viewTargetCell();
+      var b = cell ? blockAt(cell.x, cell.y, cell.z) : null;
+      if(!cell || b===null || b===-1){ hlBox.visible = false; $('targetInfo').style.display='none'; hideHpBar(); return; }
+      hlBox.position.set(cell.x+0.5, cell.y+0.5, cell.z+0.5); hlBox.visible = true;
+      var k = key3(cell.x, cell.y, cell.z);
+      if(blockHp[k]!=null){
+        $('targetInfo').style.display='block';
+        updateTargetHud(b, cell, blockHp[k], blockHardness(b, cell.y), k);
+      } else { $('targetInfo').style.display='none'; hideHpBar(); }
+    }
     function tryDig(dt){
       var down = digHeld.down, front = digHeld.front;
       if(!down && !front){ curTarget=null; $('targetInfo').style.display='none'; hideHpBar(); return; }
-      var cell = targetCell(down);
-      var b = blockAt(cell.x, cell.y, cell.z);
+      var cell = down ? targetCell(true) : viewTargetCell();
+      var b = cell ? blockAt(cell.x, cell.y, cell.z) : null;
       curTarget = (b===null||b===-1) ? null : { cell:cell, b:b };
-      if(!curTarget){ $('targetInfo').style.display='none'; hideHpBar(); return; }
+      if(!curTarget){ $('targetInfo').style.display='none'; hideHpBar(); hlBox.visible = false; return; }
+      hlBox.position.set(cell.x+0.5, cell.y+0.5, cell.z+0.5); hlBox.visible = true;
       var k = key3(cell.x,cell.y,cell.z);
       var hard = blockHardness(b, cell.y);
       if(k!==curTargetKey){ curTargetKey = k; }
@@ -1083,6 +1326,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       digTimer = TOOLS[S.tool][2];
       hp -= TOOLS[S.tool][1];
       P.digSquash = Math.min(0.4, P.digSquash+0.22);
+      toolSwing = 1; // 手元の道具を振る
       SND.dig();
       spawnParticles(cell.x, cell.y, cell.z, ORES[b]&&b<100? ORES[b][5] : layerOfCell(cell.y).col, false);
       if(hp>0){ blockHp[k] = hp; updateTargetHud(b, cell, hp, hard, k); return; }
@@ -1183,7 +1427,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var d = depthNow();
       $('depthNow').textContent = d;
       $('depthBest').textContent = fmt(S.deepest);
-      $('layerName').textContent = layerAt(Math.max(1,d)).name + '（深さ '+d+'m）';
+      if(d<=0) $('layerName').textContent = BIOMES[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))] + '（地上）';
+      else $('layerName').textContent = layerAt(Math.max(1,d)).name + '（深さ '+d+'m）';
       $('battNow').textContent = Math.round(P.battery / BATTS[S.battLv][0] * 100);
     }
     function buildCompass(){
@@ -1241,7 +1486,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       cv.addEventListener('pointermove', function(e){
         if(e.pointerId!==dragId) return;
         camYaw -= (e.clientX-lx)*0.0052;
-        camPitch = clamp(camPitch + (e.clientY-ly)*0.004, 0.05, 1.15);
+        // 下へドラッグ＝下を向く、上へドラッグ＝上を向く（真下〜ほぼ真上まで見回せる）
+        camPitch = clamp(camPitch + (e.clientY-ly)*0.004, -1.25, 1.45);
         lx=e.clientX; ly=e.clientY;
       });
       var dragEnd = function(){ dragId = null; };
@@ -1293,7 +1539,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       });
     }
     function doJump(){
-      if(P.grounded){ P.vel.y = 8.6; P.grounded=false; P.squash = -0.18; SND.jump(); }
+      if(P.grounded){ P.vel.y = 8.6 * BODYS[S.bodyLv||0][0]; P.grounded=false; P.squash = -0.18; SND.jump(); }
     }
     function goSurface(){
       P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
@@ -1305,13 +1551,16 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     /* ============================================================
        SHOP
        ============================================================ */
+    function moneyMul(){ return MONEYS[S.moneyLv||0][0]; }
     function bagTotalValue(){
       var v = 0; for(var k in S.bag) v += ORES[k][1]*S.bag[k];
-      return v;
+      return Math.floor(v * moneyMul());
     }
     function bagCount(){ var v=0; for(var k in S.bag) v += S.bag[k]; return v; }
     function openShop(){
-      if(depthNow()>0){ toast('🏪 お店は地上にあるよ。「地上へ戻る」で帰ろう', 'warn'); return; }
+      // 【店に入れないバグ修正】深さ表示は地表に立っていても1mになる（足元y=0→深さ1）ため、
+      // 深さではなく「足が地表の高さにあるか」で判定する。地上にいる時は必ず入れる。
+      if(P.pos.y < -0.5){ toast('🏪 お店は地上にあるよ。「地上へ戻る」で帰ろう', 'warn'); return; }
       renderSell(); renderShop(currentShopTab);
       openSheet('shopSheet');
     }
@@ -1329,6 +1578,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       });
       area.innerHTML = '<div class="list-row"><div class="t">💰 鉱石を全部売る <span class="reward">¥'+fmt(v)+'</span></div>'+
         '<div class="d sell-summary">'+lines+'</div>'+
+        (moneyMul()>1 ? '<div class="d">💹 売却ボーナス ×'+moneyMul()+' 適用中（合計に反映済み）</div>' : '')+
         '<button class="btn primary big" id="btnSellAll">全部売る（¥'+fmt(v)+'）</button></div>';
       $('btnSellAll').addEventListener('click', function(){
         S.money += v; S.stats.earned += v; S.stats.sold += n;
@@ -1338,12 +1588,21 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     }
     function shopRows(tab){
       if(tab==='tool') return TOOLS.map(function(t,i){ return { lv:i, name:t[0], desc:'掘る力 '+t[1]+' ／ 掘る間隔 '+(t[2]/1000).toFixed(2)+'秒', price:t[3] }; });
+      if(tab==='body') return BODYS.map(function(t,i){ return { lv:i, name:'身体強化 Lv.'+(i+1), desc:'ジャンプ力 ×'+t[0]+' ／ 落下速度 ×'+t[1]+'（ゆっくり落ちて安全）', price:t[2] }; });
+      if(tab==='speed') return SPEEDS.map(function(t,i){ return { lv:i, name:'移動速度 Lv.'+(i+1), desc:'移動速度 ×'+t[0], price:t[1] }; });
+      if(tab==='money') return MONEYS.map(function(t,i){ return { lv:i, name:'お金の効率 Lv.'+(i+1), desc:'鉱石の売却価格 ×'+t[0]+'（売る時にもらえるお金が増える）', price:t[1] }; });
       if(tab==='bag') return BAGS.map(function(t,i){ return { lv:i, name:'バッグ Lv.'+(i+1), desc:'持ち物容量 '+t[0]+' 個', price:t[1] }; });
       if(tab==='light') return LIGHTS.map(function(t,i){ return { lv:i, name:'ライト Lv.'+(i+1), desc:'明かりの届く範囲 '+t[0]+'m', price:t[1] }; });
-      if(tab==='boots') return BOOTS.map(function(t,i){ return { lv:i, name:'ブーツ Lv.'+(i+1), desc:'移動速度 ×'+t[0], price:t[1] }; });
       return [];
     }
-    function curLvOf(tab){ return tab==='tool'? S.tool : tab==='bag'? S.bagLv : tab==='light'? S.lightLv : S.bootsLv; }
+    function curLvOf(tab){
+      if(tab==='tool') return S.tool||0;
+      if(tab==='bag') return S.bagLv||0;
+      if(tab==='light') return S.lightLv||0;
+      if(tab==='body') return S.bodyLv||0;
+      if(tab==='money') return S.moneyLv||0;
+      return S.bootsLv||0; // speed
+    }
     function renderShop(tab){
       currentShopTab = tab;
       var battNote = tab==='light' ? renderBattRow() : '';
@@ -1391,13 +1650,17 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       else if(tab==='bag') price = BAGS[lv][1];
       else if(tab==='light') price = LIGHTS[lv][1];
       else if(tab==='batt') price = BATTS[lv][1];
-      else price = BOOTS[lv][1];
+      else if(tab==='body') price = BODYS[lv][2];
+      else if(tab==='money') price = MONEYS[lv][1];
+      else price = SPEEDS[lv][1];
       if(S.money < price){ toast('お金が足りないよ', 'warn'); return; }
       S.money -= price;
       if(tab==='tool') S.tool = lv; else if(tab==='bag') S.bagLv = lv;
       else if(tab==='light') S.lightLv = lv; else if(tab==='batt'){ S.battLv = lv; P.battery = BATTS[lv][0]; }
+      else if(tab==='body') S.bodyLv = lv; else if(tab==='money') S.moneyLv = lv;
       else S.bootsLv = lv;
       dirtySave = true; SND.buy(); toast('✨ 強化した！');
+      if(tab==='tool') refreshToolModel(); // 手元の道具の見た目も進化させる
       updateHud(); renderShop(currentShopTab); checkAchs();
     }
     /* ============================================================
@@ -1451,7 +1714,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         ['最深記録', fmt(S.deepest)+'m'], ['所持金', '¥'+fmt(S.money)],
         ['累計掘削ブロック', fmt(S.stats.dug)+' 個'], ['累計売上', '¥'+fmt(S.stats.earned)],
         ['累計売却個数', fmt(S.stats.sold)+' 個'], ['図鑑発見', speciesCount(S)+' / '+ORES.length+' 種'],
-        ['現在の道具', TOOLS[S.tool][0]], ['プレイ時間', mins+'分'+secs+'秒']
+        ['現在の道具', TOOLS[S.tool][0]], ['売却ボーナス', '×'+moneyMul()],
+        ['身体強化', 'Lv.'+((S.bodyLv||0)+1)], ['プレイ時間', mins+'分'+secs+'秒']
       ];
       $('statGrid').innerHTML = cells.map(function(c){ return '<div class="stat-cell"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>'; }).join('');
       $('mileList').innerHTML = MILESTONES.map(function(ms){
@@ -1483,6 +1747,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       curSlot = slotIdx;
       S = loadSlot(slotIdx);
       if(!S){ toast('セーブを読み込めなかったよ', 'warn'); return; }
+      // v5で増えた強化項目を旧セーブにも用意する（データは消さない）
+      if(S.bodyLv==null) S.bodyLv = 0;
+      if(S.moneyLv==null) S.moneyLv = 0;
+      if(S.bootsLv==null) S.bootsLv = 0;
       mode = 'solo'; vsWorld = false;
       WORLD_SEED = 2027 + (S.seed % 100000);
       dugSet = new Set(S.dug || []);
@@ -1507,9 +1775,11 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         playerMesh.add(makeNameSprite(S.name, '#ffffff'));
         scene.add(playerMesh);
       }
+      playerMesh.visible = false; // 一人称なので自分のスライムは映さない（オンライン相手のスライムは今まで通り表示）
+      refreshToolModel();
       P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
       P.battery = BATTS[S.battLv][0];
-      camYaw = Math.PI; P.faceYaw = Math.PI;
+      camYaw = Math.PI; P.faceYaw = Math.PI; camPitch = 0.3;
       lastCenter = { x:1e9, y:1e9, z:1e9 };
       refreshWorld(true);
       updateHud();
@@ -1531,6 +1801,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       if(!S) return;
       updatePlayer(dt);
       tryDig(dt);
+      updateAim();
+      updateToolView(dt, now);
       refreshWorld(false);
       stepParticles(dt);
       updateHudFrame();
