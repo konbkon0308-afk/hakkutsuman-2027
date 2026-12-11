@@ -224,7 +224,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <body>
 <!-- ================= SLOT SCREEN ================= -->
 <div id="slotScreen">
-<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 6</div>
+<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 7</div>
 <div class="slot-wrap">
 <div class="game-title">
 <div class="big">発掘マン<br />go on 2027へ</div>
@@ -236,7 +236,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <br />
 ・一人称視点だよ。左下スティックで移動、画面ドラッグで見回す。中央の照準（＋）を合わせたブロックを⛏️ボタンで掘るよ。⬇ボタンは足もと専用。<br />
 ・鉱石を掘ったら地上にもどって売ろう。お金で道具のほかに「身体強化」「移動速度」「お金の効率（売却価格アップ）」も強化できるよ。<br />
-・地上は歩く場所で景色が変わるよ：中心は草原、西は森林、東は砂漠、北は雪山、南は火口。掘れる範囲は49×49マスと広く、遠くには雪山や火山も見えるよ。地下は深さ1,500mまで続いているよ。<br />
+・地上は歩く場所で景色が変わるよ：中心は草原、西は森林、東は砂漠、北は雪山、南は火口。掘れる範囲は81×81マスと広く、遠くには雪山や火山も見えるよ。地下は深さ1,500mまで続いているよ。<br />
+・深くなるほどブロックは硬くなるよ（深さ30mまでは今までどおり）。その代わり、深い場所ほど鉱石が出やすく、高額な鉱石の割合も増えるよ。道具を強化して挑もう。<br />
 ・オンライン：🌐通信からルームを作って4文字コードを友達に教えるか、友達のコードを入れて参加。協力は同じ穴を2人で、対戦は深さ競争だよ。<br />
 ・PC： WASD/矢印キー移動、J/Z＝照準の先を掘る、K/X＝下を掘る、Space＝ジャンプ、ドラッグで見回す。<br />
 ・セーブはスロットごとに自動保存（バックアップ付きで消えにくいよ）。
@@ -248,7 +249,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="gameScreen">
 <div id="gl"></div>
 <div class="ver-banner" style="position:absolute;top:0;left:0;right:0;z-index:8;">
-<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 6
+<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 7
 </div>
 <div id="hudTL" class="hud" style="top:36px;">
 <div class="card">
@@ -407,15 +408,19 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       };
     }
     /* ============================================================
-       発掘マン go on 2027へ  バージョン 6
+       発掘マン go on 2027へ  バージョン 7
        掘る→集める→売る→強化する→もっと深く。王道ループのみ。
        v5: 深さ1500m・鉱石90種・強化6系統（道具/身体/速度/金効率/バッグ/ライト）
            ・地上バイオーム（草原/森林/砂漠/雪山/火口）
        v6: 視点を少し高く（目の高さ0.62→0.90）・照準/ハイライト見やすく
            ・世界を拡大（掘れる範囲 29×29→49×49マス、遠景の山・火山・砂丘）
            ・オンライン総点検（再送helloで対戦がリセットされない等）
+       v7: 世界をさらに拡大（掘れる範囲 49×49→81×81マス。座標系は従来どおりで
+           旧セーブの穴はそのまま）・バイオームと遠景も広く
+           ・深くなるほどブロックが硬くなる硬度倍率を強化（深さ30mまでは従来どおり）
+           ・その見返りに深層ほど鉱石が出やすく、高額鉱石の割合も増える
        ============================================================ */
-    var GAME_VERSION = '6';
+    var GAME_VERSION = '7';
     var $ = function(id){ return document.getElementById(id); };
     var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
     var fmt = function(n){ return Math.floor(n).toLocaleString('ja-JP'); };
@@ -488,7 +493,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     var BIOME_SKY = [0x87b8e0,0x7fae94,0xe6cf9e,0xdcecf5,0xd88a5a];
     var _skyCols = null;
     function biomeAt(x,z){
-      if(Math.max(Math.abs(x),Math.abs(z)) <= 9) return 0;
+      if(Math.max(Math.abs(x),Math.abs(z)) <= 14) return 0; // v7: 世界の拡大に合わせて草原も広く
       if(Math.abs(x) >= Math.abs(z)) return x>0 ? 2 : 1;
       return z>0 ? 4 : 3;
     }
@@ -709,12 +714,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     /* ============================================================
        WORLD (voxel)
        ============================================================ */
-    var WORLD_R = 24;             // x,z in [-24,24]（49×49マス。座標系は従来どおりなので旧セーブの穴はそのまま）
+    var WORLD_R = 40;             // x,z in [-40,40]（81×81マス。座標系は従来どおりなので旧セーブの穴はそのまま）
     var WORLD_SEED = 2027;
     var dugSet = new Set();       // 掘削済みセル（数値キー。セーブ時は "x,y,z" 文字列に変換）
     var blockHp = {};             // session-only partial damage
-    function key3(x,y,z){ return ((-y)<<12) | ((x+32)<<6) | (z+32); } // y<0, x/z∈[-32,31] を1整数に
-    function keyToStr(k){ return (((k>>6)&63)-32)+','+(-(k>>12))+','+((k&63)-32); }
+    function key3(x,y,z){ return ((-y)<<14) | ((x+64)<<7) | (z+64); } // y<0, x/z∈[-64,63] を1整数に（v7の81×81対応。セーブ文字列は従来どおり）
+    function keyToStr(k){ return (((k>>7)&127)-64)+','+(-(k>>14))+','+((k&127)-64); }
     function validCell(x,y,z){
       return Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(z) &&
              inWorld(x,z) && y<=-1 && y>=-1499;
@@ -739,11 +744,21 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function oreTable(depth){
       var t = _oreTables[depth];
       if(t) return t;
-      var list = [], total = 0, i, o;
-      for(i=0;i<ORES.length;i++){ o=ORES[i]; if(depth>=o[2] && depth<=o[3]){ list.push(i); total += o[4]; } }
-      t = { list:list, total:total }; _oreTables[depth] = t; return t;
+      var list = [], weights = [], total = 0, i, o, w;
+      // v7: 深いほど高額鉱石の割合が増える（硬くなる見返り）。
+      // 価格の桁ごとに重みが上がる：深さ1,000mで¥100,000の鉱石は約×2.1、
+      // ¥1,000,000は約×2.7、¥10,000,000級は約×3.2出やすくなる。
+      var depthF = Math.min(1.2, depth/1000);
+      for(i=0;i<ORES.length;i++){ o=ORES[i];
+        if(depth>=o[2] && depth<=o[3]){
+          var tier = clamp(Math.log(o[1])/Math.LN10 - 3, 0, 4); // ¥1,000=0 … ¥10,000,000=4
+          w = o[4] * (1 + depthF*0.55*tier);
+          list.push(i); weights.push(w); total += w;
+        }
+      }
+      t = { list:list, weights:weights, total:total }; _oreTables[depth] = t; return t;
     }
-    /* returns: -1 bedrock, 0..57 ore idx, 100 = plain rock of layer */
+    /* returns: -1 bedrock, 0..89 ore idx, 100 = plain rock of layer */
     function blockAt(x,y,z){
       if(y>=0) return null;
       if(!inWorld(x,z)) return -1;
@@ -752,18 +767,24 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var depth = -y;
       var r = hash3(x,y,z,WORLD_SEED);
       var T = oreTable(depth);
-      var pick = r * (T.total/0.16); // ~16% of cells hold ore
+      // v7: 深いほど鉱石そのものも出やすい（浅い所16% → 深層で最大25%）
+      var chance = 0.16 + Math.min(0.09, depth/9000);
+      var pick = r * (T.total/chance);
       if(T.total>0 && pick < T.total){
         var t = pick;
-        for(var j=0;j<T.list.length;j++){ var oi = T.list[j]; t -= ORES[oi][4]; if(t<0) return oi; }
+        for(var j=0;j<T.list.length;j++){ t -= T.weights[j]; if(t<0) return T.list[j]; }
       }
       return 100;
     }
+    // v7: 深くなるほど硬くなる硬度倍率。深さ30mまでは×1（序盤は従来どおり）、
+    // 300mで約×1.7、600mで約×2.4、1,000mで約×3.4、1,500mで約×4.7。
+    // 地層そのものの硬さにも掛かるので、深層は道具の強化が必須になる。
+    function depthHardMul(depth){ return 1 + Math.max(0, depth-30)/400; }
     function blockHardness(b, y){
       if(b===-1) return Infinity;
-      var base = layerOfCell(y).hard;
+      var base = layerOfCell(y).hard * depthHardMul(-y);
       if(b>=0 && b<100) return Math.ceil(base*1.5)+2;
-      return base;
+      return Math.ceil(base);
     }
     function blockName(b, y){
       if(b===-1) return '岩盤（掘れない）';
@@ -798,9 +819,9 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     var playerMesh, partnerMesh = null, partnerName = '';
     var particles = [];
     var hpBarSprite = null, hpBarCtx = null, hpBarTex = null, hpBarShownKey = '', hpBarShownFrac = -1;
-    var RENDER_R_MAX = 16, RENDER_UP = 5, RENDER_DOWN = 13;
+    var RENDER_R_MAX = 18, RENDER_UP = 5, RENDER_DOWN = 13;
     // 地上では遠くまで描いて世界の広がりを見せ、地下では範囲を絞って軽くする
-    function renderRadius(){ return P.pos.y > -3 ? 16 : 12; }
+    function renderRadius(){ return P.pos.y > -3 ? 18 : 12; } // 地上は広く、地下は従来どおり絞って軽く
     var dummy = null, tmpColor = null;
     function makeSlime(colorHex){
       var g = new THREE.Group();
@@ -962,7 +983,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       gl.appendChild(renderer.domElement);
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x87b8e0);
-      scene.fog = new THREE.Fog(0x87b8e0, 26, 88);
+      scene.fog = new THREE.Fog(0x87b8e0, 34, 135); // v7: 広くなった世界の遠景が見える距離まで
       camera = new THREE.PerspectiveCamera(70, gl.clientWidth/gl.clientHeight, 0.1, 300);
       scene.add(camera); // 手元の道具（カメラの子オブジェクト）を描画するために必要
       FOG_DARK = new THREE.Color(0x060505); CAM_TMP = new THREE.Vector3();
@@ -998,9 +1019,9 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       // surface dressing: grass apron OUTSIDE the diggable world + shop stall + sign.
       // 以前は全面を覆う芝生ボックス（上面 y=0.51）が地面(y=0)より高く、
       // スライムが半分埋まり、地下では視界を全部塞いでいた。掘れる範囲には置かない。
-      var apronTex = makeNoiseTexture(); apronTex.repeat.set(38,38);
+      var apronTex = makeNoiseTexture(); apronTex.repeat.set(56,56);
       function apronMatFor(col){ return new THREE.MeshStandardMaterial({ color:col, roughness:1, map:apronTex }); }
-      var aIn = WORLD_R + 0.5, aOut = 130, aSpan = aOut - aIn; // 縁はブロック端(24.5)に合わせ隙間ゼロ
+      var aIn = WORLD_R + 0.5, aOut = 190, aSpan = aOut - aIn; // 縁はブロック端(40.5)に合わせ隙間ゼロ
       function apron(w, d, px, pz, mat){
         var m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), mat);
         m.position.set(px, -0.27, pz); m.name='grass'; scene.add(m); // 上面-0.02：ブロック上面と同一平面にしない(zファイティング防止)
@@ -1084,14 +1105,14 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         return g;
       }
       var di, dp;
-      for(di=0; di<9; di++){ dp = decoTree(false, di%2===0); dp.position.set(-12.5-hash3(di,3,1,99)*9, 0.01, -20+hash3(di,5,2,99)*40); scene.add(dp); } // 森林（西）
-      for(di=0; di<7; di++){ dp = decoTree(true, false); dp.position.set(-20+hash3(di,7,3,99)*40, 0.01, -12.5-hash3(di,9,4,99)*9); scene.add(dp); } // 雪山（北）
-      for(di=0; di<7; di++){ dp = decoCactus(); dp.position.set(12.5+hash3(di,11,5,99)*9, 0.01, -20+hash3(di,13,6,99)*40); scene.add(dp); } // 砂漠（東）
-      for(di=0; di<9; di++){ dp = decoVolcRock(di); dp.position.set(-20+hash3(di,15,7,99)*40, 0.01, 12.5+hash3(di,17,8,99)*9); scene.add(dp); } // 火口（南）
-      [[-6,6.5],[0,-7.5],[6.5,5],[-7.5,-5]].forEach(function(p2){
+      for(di=0; di<14; di++){ dp = decoTree(false, di%2===0); dp.position.set(-20-hash3(di,3,1,99)*17, 0.01, -18+hash3(di,5,2,99)*36); scene.add(dp); } // 森林（西）
+      for(di=0; di<11; di++){ dp = decoTree(true, false); dp.position.set(-18+hash3(di,7,3,99)*36, 0.01, -20-hash3(di,9,4,99)*17); scene.add(dp); } // 雪山（北）
+      for(di=0; di<11; di++){ dp = decoCactus(); dp.position.set(20+hash3(di,11,5,99)*17, 0.01, -18+hash3(di,13,6,99)*36); scene.add(dp); } // 砂漠（東）
+      for(di=0; di<14; di++){ dp = decoVolcRock(di); dp.position.set(-18+hash3(di,15,7,99)*36, 0.01, 20+hash3(di,17,8,99)*17); scene.add(dp); } // 火口（南）
+      [[-9,9.5],[0,-11],[9.5,7.5],[-11,-7.5],[11,-10],[-10,11]].forEach(function(p2){
         dp = decoTree(false, false); dp.position.set(p2[0], 0.01, p2[1]); scene.add(dp); // 草原の木
       });
-      for(di=0; di<12; di++){ dp = decoFlower(di); dp.position.set(-8+hash3(di,19,9,99)*16, 0.01, -8+hash3(di,21,10,99)*16); scene.add(dp); } // 草原の花
+      for(di=0; di<18; di++){ dp = decoFlower(di); dp.position.set(-13+hash3(di,19,9,99)*26, 0.01, -13+hash3(di,21,10,99)*26); scene.add(dp); } // 草原の花
       // ---- 遠景：雪山・火山・丘・砂丘（世界の広がりを見せる。霧で霞む） ----
       var farSnow = new THREE.MeshStandardMaterial({ color:0xe8f0f5, roughness:1, flatShading:true });
       var farRock = new THREE.MeshStandardMaterial({ color:0x6a7078, roughness:1, flatShading:true });
@@ -1106,13 +1127,13 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         var m = new THREE.Mesh(new THREE.SphereGeometry(1,14,10), mat);
         m.scale.set(sx,sy,sz); m.position.set(x,-0.5,z); scene.add(m); return m;
       }
-      farCone(-52,-84,30,34,farSnow); farCone(0,-94,38,44,farSnow); farCone(54,-82,28,30,farSnow);
-      farCone(-27,-68,20,22,farRock); farCone(31,-66,18,20,farSnow);
-      farCone(14,88,34,30,farDark); // 南の火山
-      var crater = new THREE.Mesh(new THREE.CylinderGeometry(5.5,7,1.2,10), decoMats.lava);
-      crater.position.set(14,27.6,88); scene.add(crater);
-      farDome(-80,-22,28,8,19,farHill); farDome(-86,26,24,6.5,17,farHill); // 西の丘
-      farDome(82,-16,26,6,17,farDune); farDome(88,32,22,5,15,farDune);     // 東の砂丘
+      farCone(-78,-128,42,46,farSnow); farCone(0,-142,52,58,farSnow); farCone(80,-124,40,42,farSnow);
+      farCone(-42,-104,28,30,farRock); farCone(46,-100,26,28,farSnow);
+      farCone(20,134,46,40,farDark); // 南の火山
+      var crater = new THREE.Mesh(new THREE.CylinderGeometry(7.5,9.5,1.6,10), decoMats.lava);
+      crater.position.set(20,37.4,134); scene.add(crater);
+      farDome(-122,-34,38,11,26,farHill); farDome(-130,40,34,9,24,farHill); // 西の丘
+      farDome(124,-24,36,8,24,farDune); farDome(132,48,30,7,22,farDune);     // 東の砂丘
       window.addEventListener('resize', onResize);
     }
     function onResize(){
@@ -1133,7 +1154,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       refreshPending = false; lastRefreshAt = nowMs;
       lastCenter = { x:cx, y:cy, z:cz, r:RR };
       var n = 0, cap = WORLD_CAP, full = false;
-      for(var y=cy+RENDER_UP; y>=cy-RENDER_DOWN && !full; y--){
+      for(var y=Math.min(cy+RENDER_UP,-1); y>=cy-RENDER_DOWN && !full; y--){ // ブロックは地下だけ。地上の空行は走査しない
         for(var x=cx-RR; x<=cx+RR && !full; x++){
           for(var z=cz-RR; z<=cz+RR; z++){
             var b = blockAt(x,y,z); if(b===null) continue;
@@ -1353,7 +1374,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       }
       fogC.lerp(FOG_DARK, depthDark);
       scene.background.copy(fogC); scene.fog.color.copy(fogC);
-      scene.fog.near = 26 - depthDark*15; scene.fog.far = 88 - depthDark*62;
+      scene.fog.near = 34 - depthDark*23; scene.fog.far = 135 - depthDark*109; // 地下では従来どおり暗く狭く（far約26）
       // 一人称カメラ：頭の位置にカメラを置き、向いている方向そのままを見る。
       // 三人称だと「どこを掘っているか」「足場がどうなっているか」が分かりにくかった。
       P.faceYaw = camYaw;
@@ -1554,7 +1575,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       setText('depthNow', String(d));
       setText('depthBest', fmt(S.deepest));
       if(d<=0) setText('layerName', BIOMES[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))] + '（地上）');
-      else setText('layerName', layerAt(Math.max(1,d)).name + '（深さ '+d+'m）');
+      else setText('layerName', layerAt(Math.max(1,d)).name + '（深さ '+d+'m' + (d>30 ? '・硬度×'+depthHardMul(d).toFixed(1) : '') + '）');
       setText('battNow', String(Math.round(P.battery / BATTS[S.battLv][0] * 100)));
     }
     function buildCompass(){
@@ -1845,7 +1866,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         ['累計掘削ブロック', fmt(S.stats.dug)+' 個'], ['累計売上', '¥'+fmt(S.stats.earned)],
         ['累計売却個数', fmt(S.stats.sold)+' 個'], ['図鑑発見', speciesCount(S)+' / '+ORES.length+' 種'],
         ['現在の道具', TOOLS[S.tool][0]], ['売却ボーナス', '×'+moneyMul()],
-        ['身体強化', 'Lv.'+((S.bodyLv||0)+1)], ['プレイ時間', mins+'分'+secs+'秒']
+        ['身体強化', 'Lv.'+((S.bodyLv||0)+1)], ['プレイ時間', mins+'分'+secs+'秒'],
+        ['掘れる範囲', '81×81マス'], ['最深部の硬度倍率', '×'+depthHardMul(S.deepest).toFixed(1)]
       ];
       $('statGrid').innerHTML = cells.map(function(c){ return '<div class="stat-cell"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>'; }).join('');
       $('mileList').innerHTML = MILESTONES.map(function(ms){
@@ -2085,7 +2107,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       if(msg.kind==='pos'){
         if(![msg.x,msg.y,msg.z].every(function(v){ return typeof v==='number' && isFinite(v); })) return;
         if(!NET.partnerPos) NET.partnerPos = new THREE.Vector3();
-        NET.partnerPos.set(clamp(msg.x,-40,40), clamp(msg.y,-1600,20), clamp(msg.z,-40,40));
+        NET.partnerPos.set(clamp(msg.x,-56,56), clamp(msg.y,-1600,20), clamp(msg.z,-56,56)); // v7の81×81対応
         NET.partnerYaw = (typeof msg.f==='number' && isFinite(msg.f)) ? msg.f : 0;
         if(mode==='versus'){ NET.vs.rivalDepth = (typeof msg.d==='number' && isFinite(msg.d)) ? clamp(Math.round(msg.d),0,1500) : 0; updateVsHud(); }
         return;
