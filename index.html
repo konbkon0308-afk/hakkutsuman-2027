@@ -99,12 +99,16 @@ background:rgba(0,0,0,.62); padding:6px 14px; border-radius:14px; display:none; 
 #targetInfo .hpbar i{ display:block; height:100%; background:var(--green); transition:width .07s linear;}
 #targetHpNum{ font-size:12px; color:var(--sub); margin-left:6px; white-space:nowrap;}
 /* crosshair (一人称の照準) */
-#crosshair{ position:absolute; left:50%; top:50%; width:26px; height:26px; transform:translate(-50%,-50%);
-z-index:5; pointer-events:none; opacity:.92;}
+#crosshair{ position:absolute; left:50%; top:50%; width:30px; height:30px; transform:translate(-50%,-50%);
+z-index:5; pointer-events:none; opacity:.95;}
 #crosshair::before,#crosshair::after{ content:""; position:absolute; background:#fff;
-box-shadow:0 0 3px rgba(0,0,0,.9), 0 0 1px rgba(0,0,0,.9);}
-#crosshair::before{ left:50%; top:0; width:2px; height:100%; transform:translateX(-50%);}
-#crosshair::after{ top:50%; left:0; height:2px; width:100%; transform:translateY(-50%);}
+box-shadow:0 0 4px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.95);}
+#crosshair::before{ left:50%; top:0; width:2.5px; height:100%; transform:translateX(-50%);}
+#crosshair::after{ top:50%; left:0; height:2.5px; width:100%; transform:translateY(-50%);}
+#crosshair .dotc{ position:absolute; left:50%; top:50%; width:5px; height:5px; border-radius:50%;
+background:#fff; border:1.5px solid rgba(0,0,0,.85); transform:translate(-50%,-50%);}
+#crosshair.on::before,#crosshair.on::after{ background:var(--amber2);}
+#crosshair.on .dotc{ background:var(--amber2);}
 /* menu buttons */
 #menuBtns{ position:absolute; right:8px; top:110px; display:flex; flex-direction:column; gap:7px; z-index:6;}
 #menuBtns button{ pointer-events:auto; width:52px; height:52px; border-radius:14px; border:2px solid var(--line);
@@ -220,7 +224,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <body>
 <!-- ================= SLOT SCREEN ================= -->
 <div id="slotScreen">
-<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 5</div>
+<div class="ver-banner"><span class="dot"></span>発掘マン go on 2027へ　―　バージョン 6</div>
 <div class="slot-wrap">
 <div class="game-title">
 <div class="big">発掘マン<br />go on 2027へ</div>
@@ -232,7 +236,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <br />
 ・一人称視点だよ。左下スティックで移動、画面ドラッグで見回す。中央の照準（＋）を合わせたブロックを⛏️ボタンで掘るよ。⬇ボタンは足もと専用。<br />
 ・鉱石を掘ったら地上にもどって売ろう。お金で道具のほかに「身体強化」「移動速度」「お金の効率（売却価格アップ）」も強化できるよ。<br />
-・地上は歩く場所で景色が変わるよ：中心は草原、西は森林、東は砂漠、北は雪山、南は火口。地下は深さ1,500mまで続いているよ。<br />
+・地上は歩く場所で景色が変わるよ：中心は草原、西は森林、東は砂漠、北は雪山、南は火口。掘れる範囲は49×49マスと広く、遠くには雪山や火山も見えるよ。地下は深さ1,500mまで続いているよ。<br />
+・オンライン：🌐通信からルームを作って4文字コードを友達に教えるか、友達のコードを入れて参加。協力は同じ穴を2人で、対戦は深さ競争だよ。<br />
 ・PC： WASD/矢印キー移動、J/Z＝照準の先を掘る、K/X＝下を掘る、Space＝ジャンプ、ドラッグで見回す。<br />
 ・セーブはスロットごとに自動保存（バックアップ付きで消えにくいよ）。
 </div>
@@ -243,7 +248,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="gameScreen">
 <div id="gl"></div>
 <div class="ver-banner" style="position:absolute;top:0;left:0;right:0;z-index:8;">
-<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 5
+<span class="dot"></span>発掘マン go on 2027へ　―　バージョン 6
 </div>
 <div id="hudTL" class="hud" style="top:36px;">
 <div class="card">
@@ -264,8 +269,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 </div>
 </div>
 <div id="vsHud"></div>
-<div id="targetInfo"><span id="targetName"></span><span id="targetHpNum"></span><div class="hpbar"><i id="targetHp" style="width:100%"></i></div></div>
-<div id="crosshair"></div>
+<div id="targetInfo"><span id="targetName"></span><span id="targetHpNum"></span><div class="hpbar" id="targetBar"><i id="targetHp" style="width:100%"></i></div></div>
+<div id="crosshair"><i class="dotc"></i></div>
 <div id="menuBtns">
 <button id="mShop"><span class="ic">🏪</span>店</button>
 <button id="mMission"><span class="ic">📋</span>依頼</button>
@@ -300,6 +305,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <button data-tab="light">🔦 ライト</button>
 </div>
 <div id="shopList"></div>
+<button class="btn big" data-close="shopSheet" style="margin-top:14px;">閉じる</button>
 </div>
 </div>
 
@@ -308,6 +314,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div class="sheet-box">
 <h2>📋 ミッション <button class="x" data-close="missionSheet">✕</button></h2>
 <div id="missionList"></div>
+<button class="btn big" data-close="missionSheet" style="margin-top:14px;">閉じる</button>
 </div>
 </div>
 
@@ -316,6 +323,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div class="sheet-box">
 <h2>💎 鉱石図鑑 <span style="font-size:14px;color:var(--sub)" id="zukanCount"></span> <button class="x" data-close="zukanSheet">✕</button></h2>
 <div class="zukan-grid" id="zukanGrid"></div>
+<button class="btn big" data-close="zukanSheet" style="margin-top:14px;">閉じる</button>
 </div>
 </div>
 
@@ -328,6 +336,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div id="mileList"></div>
 <h2 style="margin-top:18px;font-size:17px;">実績</h2>
 <div id="achList"></div>
+<button class="btn big" data-close="recordSheet" style="margin-top:14px;">閉じる</button>
 </div>
 </div>
 
@@ -336,6 +345,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 <div class="sheet-box">
 <h2>🌐 オンライン <button class="x" data-close="onlineSheet">✕</button></h2>
 <div class="warn-box" id="verWarn">⚠️ 相手とバージョンが違うみたい。切断はしないけど、うまく動かない時は両方ともページを開き直して、もう一度つないでね。</div>
+<div class="howto" style="margin:0 0 12px;">
+<b>遊び方</b><br />
+🏠 ルームを作る人：モードを選んで「ルームを作る」→ 出てきた4文字コードを友達に教える<br />
+🚪 参加する人：友達のコードを入れて「ルームに参加する」だけ（モードは作った人の設定になるよ）<br />
+つながったら自動でゲームが始まるよ。この画面を閉じても接続は続くよ。
+</div>
 <div class="net-status wait" id="netStatus">
 <div class="st-big" id="netBig">未接続</div>
 <div class="st-sub" id="netSub">友達と一緒に掘ったり、深さ競争ができるよ。</div>
@@ -348,17 +363,19 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
 </div>
 <button class="btn primary big" id="btnHost">🏠 ルームを作る（コードを出す）</button>
 <div style="text-align:center;color:var(--sub);font-size:13px;margin:12px 0 6px;">― 友達のコードで入る ―</div>
-<input class="code-input" id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" />
+<input class="code-input" id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" inputmode="text" enterkeyhint="go" />
 <button class="btn primary big" id="btnJoin" style="margin-top:10px;">🚪 ルームに参加する</button>
 </div>
 <div id="netRoom" style="display:none;">
 <div style="text-align:center;color:var(--sub);font-size:13px;">このコードを友達に教えてね</div>
 <div class="room-code" id="roomCodeView">----</div>
-<button class="btn big" id="btnResend">🔄 接続メッセージを再送する</button>
+<button class="btn big" id="btnCopyCode">📋 コードをコピー</button>
+<button class="btn big" id="btnResend" style="margin-top:8px;">🔄 接続メッセージを再送する</button>
 <button class="btn danger big" id="btnLeave" style="margin-top:8px;">切断して戻る</button>
 </div>
-<div style="margin-top:14px;font-size:12px;color:var(--sub);">通信ログ</div>
+<div style="margin-top:14px;font-size:12px;color:var(--sub);">通信ログ（うまくいかない時はここを見てね）</div>
 <div id="netLog"></div>
+<button class="btn big" data-close="onlineSheet" style="margin-top:14px;">閉じる（接続は続きます）</button>
 </div>
 </div>
 
@@ -390,12 +407,15 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       };
     }
     /* ============================================================
-       発掘マン go on 2027へ  バージョン 5
+       発掘マン go on 2027へ  バージョン 6
        掘る→集める→売る→強化する→もっと深く。王道ループのみ。
        v5: 深さ1500m・鉱石90種・強化6系統（道具/身体/速度/金効率/バッグ/ライト）
            ・地上バイオーム（草原/森林/砂漠/雪山/火口）
+       v6: 視点を少し高く（目の高さ0.62→0.90）・照準/ハイライト見やすく
+           ・世界を拡大（掘れる範囲 29×29→49×49マス、遠景の山・火山・砂丘）
+           ・オンライン総点検（再送helloで対戦がリセットされない等）
        ============================================================ */
-    var GAME_VERSION = '5';
+    var GAME_VERSION = '6';
     var $ = function(id){ return document.getElementById(id); };
     var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
     var fmt = function(n){ return Math.floor(n).toLocaleString('ja-JP'); };
@@ -468,7 +488,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     var BIOME_SKY = [0x87b8e0,0x7fae94,0xe6cf9e,0xdcecf5,0xd88a5a];
     var _skyCols = null;
     function biomeAt(x,z){
-      if(Math.max(Math.abs(x),Math.abs(z)) <= 7) return 0;
+      if(Math.max(Math.abs(x),Math.abs(z)) <= 9) return 0;
       if(Math.abs(x) >= Math.abs(z)) return x>0 ? 2 : 1;
       return z>0 ? 4 : 3;
     }
@@ -622,7 +642,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       try{
         var prev = localStorage.getItem(slotKey(i));
         if(prev) localStorage.setItem(slotKey(i)+'_bak', prev);
-        localStorage.setItem(slotKey(i), JSON.stringify(data));
+        var str = JSON.stringify(data);
+        localStorage.setItem(slotKey(i), str);
+        // 書き込み検証：読めなければバックアップから戻す（セーブを絶対に壊さない）
+        if(localStorage.getItem(slotKey(i)) !== str && prev){
+          try{ localStorage.setItem(slotKey(i), prev); }catch(e2){}
+        }
       }catch(e){ /* storage full etc: keep playing, never throw */ }
     }
     function deleteSlot(i){
@@ -684,11 +709,30 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     /* ============================================================
        WORLD (voxel)
        ============================================================ */
-    var WORLD_R = 14;             // x,z in [-14,14]
+    var WORLD_R = 24;             // x,z in [-24,24]（49×49マス。座標系は従来どおりなので旧セーブの穴はそのまま）
     var WORLD_SEED = 2027;
-    var dugSet = new Set();       // "x,y,z" dug cells (current world)
+    var dugSet = new Set();       // 掘削済みセル（数値キー。セーブ時は "x,y,z" 文字列に変換）
     var blockHp = {};             // session-only partial damage
-    function key3(x,y,z){ return x+','+y+','+z; }
+    function key3(x,y,z){ return ((-y)<<12) | ((x+32)<<6) | (z+32); } // y<0, x/z∈[-32,31] を1整数に
+    function keyToStr(k){ return (((k>>6)&63)-32)+','+(-(k>>12))+','+((k&63)-32); }
+    function validCell(x,y,z){
+      return Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(z) &&
+             inWorld(x,z) && y<=-1 && y>=-1499;
+    }
+    // セーブ/通信の "x,y,z" 配列 → 数値キーSet（壊れた値・範囲外は捨ててセーブを守る）
+    function dugFromStrings(arr){
+      var set = new Set();
+      if(!Array.isArray(arr)) return set;
+      var lim = Math.min(arr.length, 300000);
+      for(var i=0;i<lim;i++){
+        var m = /^(-?\d+),(-?\d+),(-?\d+)$/.exec(arr[i]);
+        if(!m) continue;
+        var x=+m[1], y=+m[2], z=+m[3];
+        if(validCell(x,y,z)) set.add(key3(x,y,z));
+      }
+      return set;
+    }
+    function dugToStrings(set){ var a=[]; set.forEach(function(k){ a.push(keyToStr(k)); }); return a; }
     function inWorld(x,z){ return x>=-WORLD_R && x<=WORLD_R && z>=-WORLD_R && z<=WORLD_R; }
     function layerOfCell(y){ return layerAt(-y); }
     var _oreTables = {};
@@ -748,17 +792,19 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     /* ============================================================
        THREE setup
        ============================================================ */
-    var renderer, scene, camera, worldMesh, hlBox, playerLight, ambLight, sunLight;
+    var renderer, scene, camera, worldMesh, hlBox, hlFill, playerLight, ambLight, sunLight;
     var FOG_DARK = null, CAM_TMP = null; // 毎フレーム new しないための使い回し（一時オブジェクトの山はGC負荷＝カクつきの元）
     var WORLD_CAP = 0;
     var playerMesh, partnerMesh = null, partnerName = '';
     var particles = [];
     var hpBarSprite = null, hpBarCtx = null, hpBarTex = null, hpBarShownKey = '', hpBarShownFrac = -1;
-    var RENDER_R = 11, RENDER_UP = 5, RENDER_DOWN = 13;
+    var RENDER_R_MAX = 16, RENDER_UP = 5, RENDER_DOWN = 13;
+    // 地上では遠くまで描いて世界の広がりを見せ、地下では範囲を絞って軽くする
+    function renderRadius(){ return P.pos.y > -3 ? 16 : 12; }
     var dummy = null, tmpColor = null;
     function makeSlime(colorHex){
       var g = new THREE.Group();
-      var mat = new THREE.MeshStandardMaterial({ color:colorHex, roughness:0.35, metalness:0.05, transparent:true, opacity:0.96 });
+      var mat = new THREE.MeshStandardMaterial({ color:colorHex, roughness:0.35, metalness:0.05 }); // 不透明：透明ソートの明滅を避ける
       var body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), mat);
       body.scale.set(1, 0.88, 1); body.position.y = 0.36; body.name='body';
       g.add(body);
@@ -870,6 +916,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       toolGroup = buildToolModel(S.tool || 0);
       toolGroup.position.set(0.52, -0.5, -0.75);
       toolGroup.rotation.set(0.15, -0.25, 0);
+      toolGroup.traverse(function(o){
+        o.renderOrder = 999;
+        if(o.material){ o.material.depthTest = false; o.material.depthWrite = false; }
+      });
       camera.add(toolGroup);
       toolLvShown = S.tool || 0;
     }
@@ -901,6 +951,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       }
       var tex = new THREE.CanvasTexture(cv);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      if(renderer && renderer.capabilities) tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       return tex;
     }
     function initThree(){
@@ -911,8 +962,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       gl.appendChild(renderer.domElement);
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x87b8e0);
-      scene.fog = new THREE.Fog(0x87b8e0, 18, 46);
-      camera = new THREE.PerspectiveCamera(70, gl.clientWidth/gl.clientHeight, 0.1, 200);
+      scene.fog = new THREE.Fog(0x87b8e0, 26, 88);
+      camera = new THREE.PerspectiveCamera(70, gl.clientWidth/gl.clientHeight, 0.1, 300);
       scene.add(camera); // 手元の道具（カメラの子オブジェクト）を描画するために必要
       FOG_DARK = new THREE.Color(0x060505); CAM_TMP = new THREE.Vector3();
       ambLight = new THREE.AmbientLight(0xffffff, 0.75); scene.add(ambLight);
@@ -920,7 +971,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       playerLight = new THREE.PointLight(0xffe9b0, 1.2, 7, 1.2); scene.add(playerLight);
       var geo = new THREE.BoxGeometry(1,1,1);
       var mat = new THREE.MeshStandardMaterial({ roughness:0.95, metalness:0.02, map:makeNoiseTexture() });
-      var cap = (RENDER_R*2+1)*(RENDER_R*2+1)*(RENDER_UP+RENDER_DOWN+1);
+      var cap = (RENDER_R_MAX*2+1)*(RENDER_R_MAX*2+1)*(RENDER_UP+RENDER_DOWN+1);
       WORLD_CAP = cap;
       worldMesh = new THREE.InstancedMesh(geo, mat, cap);
       worldMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -930,6 +981,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04,1.04,1.04)),
         new THREE.LineBasicMaterial({ color:0xffcf5c }));
       hlBox.visible = false; scene.add(hlBox);
+      // 枠だけだと暗い地下で見失うので、半透明の面も重ねる
+      hlFill = new THREE.Mesh(new THREE.BoxGeometry(1.02,1.02,1.02),
+        new THREE.MeshBasicMaterial({ color:0xffcf5c, transparent:true, opacity:0.16, depthWrite:false }));
+      hlFill.visible = false; scene.add(hlFill);
       // 掘っているブロックの上に浮かぶ耐久バー（カメラを向くスプライト）
       var hbc = document.createElement('canvas'); hbc.width = 160; hbc.height = 30;
       hpBarCtx = hbc.getContext('2d');
@@ -943,12 +998,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       // surface dressing: grass apron OUTSIDE the diggable world + shop stall + sign.
       // 以前は全面を覆う芝生ボックス（上面 y=0.51）が地面(y=0)より高く、
       // スライムが半分埋まり、地下では視界を全部塞いでいた。掘れる範囲には置かない。
-      var apronTex = makeNoiseTexture(); apronTex.repeat.set(22,22);
+      var apronTex = makeNoiseTexture(); apronTex.repeat.set(38,38);
       function apronMatFor(col){ return new THREE.MeshStandardMaterial({ color:col, roughness:1, map:apronTex }); }
-      var aIn = WORLD_R + 1, aOut = 72, aSpan = aOut - aIn;
+      var aIn = WORLD_R + 0.5, aOut = 130, aSpan = aOut - aIn; // 縁はブロック端(24.5)に合わせ隙間ゼロ
       function apron(w, d, px, pz, mat){
         var m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), mat);
-        m.position.set(px, -0.25, pz); m.name='grass'; scene.add(m);
+        m.position.set(px, -0.27, pz); m.name='grass'; scene.add(m); // 上面-0.02：ブロック上面と同一平面にしない(zファイティング防止)
       }
       // 掘れる範囲の外もバイオームの色で地平線まで続ける（北=雪山／南=火口／西=森林／東=砂漠）
       apron(aOut*2, aSpan, 0, -(aIn + aSpan/2), apronMatFor(0xdfe9ef));
@@ -965,18 +1020,41 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         post.position.set(p[0],1.15,p[1]); stall.add(post);
       });
       var sign = makeNameSprite('お店', '#ffcf5c'); sign.position.y = 2.9; sign.scale.set(2.2,0.55,1); stall.add(sign);
-      stall.position.set(4.5, 0, -4.5); scene.add(stall);
-      // ---- バイオームごとの飾り ----
+      stall.position.set(4.5, 0.01, -4.5); scene.add(stall);
+      // ---- バイオームごとの飾り（素材・形を共有して描画を軽く） ----
+      var decoMats = {
+        trunk: wood,
+        leaf: new THREE.MeshStandardMaterial({ color:0x4d8f3a, roughness:1 }),
+        pine: new THREE.MeshStandardMaterial({ color:0x2e6b34, roughness:1 }),
+        snow: new THREE.MeshStandardMaterial({ color:0xe9f2f5, roughness:1 }),
+        cactus: new THREE.MeshStandardMaterial({ color:0x3f9e4d, roughness:0.9 }),
+        rock: new THREE.MeshStandardMaterial({ color:0x3a3230, roughness:1 }),
+        lava: new THREE.MeshStandardMaterial({ color:0xff6a1e, emissive:0xff5a00, emissiveIntensity:1.6 }),
+        stem: new THREE.MeshStandardMaterial({ color:0x3e7d32 })
+      };
+      var decoGeos = {
+        trunk: new THREE.CylinderGeometry(0.14,0.2,1.1,7),
+        leaf: new THREE.SphereGeometry(0.9,10,8),
+        pine1: new THREE.ConeGeometry(0.95,1.5,8),
+        pine2: new THREE.ConeGeometry(0.62,1.1,8),
+        cactus: new THREE.CylinderGeometry(0.16,0.18,1.5,8),
+        cactusArm: new THREE.CylinderGeometry(0.09,0.09,0.7,8),
+        rock: new THREE.DodecahedronGeometry(0.55),
+        lava: new THREE.BoxGeometry(0.5,0.06,0.14),
+        stem: new THREE.CylinderGeometry(0.02,0.02,0.3,5),
+        flower: new THREE.SphereGeometry(0.09,8,6)
+      };
+      var flowerMats = [0xff6b9e,0xffcf5c,0xffffff,0xff8a5c].map(function(c){
+        return new THREE.MeshBasicMaterial({ color:c });
+      });
       function decoTree(snowy, big){
         var tr = new THREE.Group();
-        var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1.1,7), wood); trunk.position.y=0.55; tr.add(trunk);
+        var trunk = new THREE.Mesh(decoGeos.trunk, decoMats.trunk); trunk.position.y=0.55; tr.add(trunk);
         if(snowy){
-          var c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95,1.5,8), new THREE.MeshStandardMaterial({ color:0x2e6b34, roughness:1 }));
-          c1.position.y=1.5; tr.add(c1);
-          var c2 = new THREE.Mesh(new THREE.ConeGeometry(0.62,1.1,8), new THREE.MeshStandardMaterial({ color:0xe9f2f5, roughness:1 }));
-          c2.position.y=2.25; tr.add(c2);
+          var c1 = new THREE.Mesh(decoGeos.pine1, decoMats.pine); c1.position.y=1.5; tr.add(c1);
+          var c2 = new THREE.Mesh(decoGeos.pine2, decoMats.snow); c2.position.y=2.25; tr.add(c2);
         } else {
-          var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.9,10,8), new THREE.MeshStandardMaterial({ color:0x4d8f3a, roughness:1 }));
+          var leaf = new THREE.Mesh(decoGeos.leaf, decoMats.leaf);
           leaf.position.y=1.6; leaf.scale.y=1.15; tr.add(leaf);
         }
         if(big) tr.scale.setScalar(1.35);
@@ -984,37 +1062,57 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       }
       function decoCactus(){
         var g = new THREE.Group();
-        var cm = new THREE.MeshStandardMaterial({ color:0x3f9e4d, roughness:0.9 });
-        var main = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,1.5,8), cm); main.position.y=0.75; g.add(main);
-        var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.7,8), cm); arm.position.set(0.3,1.0,0); arm.rotation.z=-0.5; g.add(arm);
+        var main = new THREE.Mesh(decoGeos.cactus, decoMats.cactus); main.position.y=0.75; g.add(main);
+        var arm = new THREE.Mesh(decoGeos.cactusArm, decoMats.cactus);
+        arm.position.set(0.3,1.0,0); arm.rotation.z=-0.5; g.add(arm);
         return g;
       }
       function decoVolcRock(i){
         var g = new THREE.Group();
-        var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color:0x3a3230, roughness:1 }));
+        var rock = new THREE.Mesh(decoGeos.rock, decoMats.rock);
         rock.position.y=0.3; rock.rotation.set(i*1.3, i*2.1, 0.4); g.add(rock);
         if(i%2===0){
-          var lava = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.06,0.14), new THREE.MeshStandardMaterial({ color:0xff6a1e, emissive:0xff5a00, emissiveIntensity:1.6 }));
+          var lava = new THREE.Mesh(decoGeos.lava, decoMats.lava);
           lava.position.y=0.62; lava.rotation.y=i; g.add(lava);
         }
         return g;
       }
       function decoFlower(i){
         var g = new THREE.Group();
-        var cols = [0xff6b9e, 0xffcf5c, 0xffffff, 0xff8a5c];
-        var st = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.3,5), new THREE.MeshStandardMaterial({ color:0x3e7d32 }));
-        st.position.y=0.15; g.add(st);
-        var fl = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), new THREE.MeshBasicMaterial({ color:cols[i%4] }));
-        fl.position.y=0.34; g.add(fl);
+        var st = new THREE.Mesh(decoGeos.stem, decoMats.stem); st.position.y=0.15; g.add(st);
+        var fl = new THREE.Mesh(decoGeos.flower, flowerMats[i%4]); fl.position.y=0.34; g.add(fl);
         return g;
       }
       var di, dp;
-      for(di=0; di<6; di++){ dp = decoTree(false, di%2===0); dp.position.set(-9-hash3(di,3,1,99)*4.5, 0, -11+hash3(di,5,2,99)*22); scene.add(dp); } // 森林（西）：大きな木
-      for(di=0; di<5; di++){ dp = decoTree(true, false); dp.position.set(-11+hash3(di,7,3,99)*22, 0, -9-hash3(di,9,4,99)*4.5); scene.add(dp); } // 雪山（北）：雪の針葉樹
-      for(di=0; di<5; di++){ dp = decoCactus(); dp.position.set(9+hash3(di,11,5,99)*4.5, 0, -11+hash3(di,13,6,99)*22); scene.add(dp); } // 砂漠（東）：サボテン
-      for(di=0; di<6; di++){ dp = decoVolcRock(di); dp.position.set(-11+hash3(di,15,7,99)*22, 0, 9+hash3(di,17,8,99)*4.5); scene.add(dp); } // 火口（南）：溶岩岩
-      for(di=0; di<3; di++){ dp = decoTree(false, false); dp.position.set(-6+di*6, 0, 6.5-(di%2)*13); scene.add(dp); } // 草原の木
-      for(di=0; di<8; di++){ dp = decoFlower(di); dp.position.set(-6+hash3(di,19,9,99)*12, 0, -6+hash3(di,21,10,99)*12); scene.add(dp); } // 草原の花
+      for(di=0; di<9; di++){ dp = decoTree(false, di%2===0); dp.position.set(-12.5-hash3(di,3,1,99)*9, 0.01, -20+hash3(di,5,2,99)*40); scene.add(dp); } // 森林（西）
+      for(di=0; di<7; di++){ dp = decoTree(true, false); dp.position.set(-20+hash3(di,7,3,99)*40, 0.01, -12.5-hash3(di,9,4,99)*9); scene.add(dp); } // 雪山（北）
+      for(di=0; di<7; di++){ dp = decoCactus(); dp.position.set(12.5+hash3(di,11,5,99)*9, 0.01, -20+hash3(di,13,6,99)*40); scene.add(dp); } // 砂漠（東）
+      for(di=0; di<9; di++){ dp = decoVolcRock(di); dp.position.set(-20+hash3(di,15,7,99)*40, 0.01, 12.5+hash3(di,17,8,99)*9); scene.add(dp); } // 火口（南）
+      [[-6,6.5],[0,-7.5],[6.5,5],[-7.5,-5]].forEach(function(p2){
+        dp = decoTree(false, false); dp.position.set(p2[0], 0.01, p2[1]); scene.add(dp); // 草原の木
+      });
+      for(di=0; di<12; di++){ dp = decoFlower(di); dp.position.set(-8+hash3(di,19,9,99)*16, 0.01, -8+hash3(di,21,10,99)*16); scene.add(dp); } // 草原の花
+      // ---- 遠景：雪山・火山・丘・砂丘（世界の広がりを見せる。霧で霞む） ----
+      var farSnow = new THREE.MeshStandardMaterial({ color:0xe8f0f5, roughness:1, flatShading:true });
+      var farRock = new THREE.MeshStandardMaterial({ color:0x6a7078, roughness:1, flatShading:true });
+      var farDark = new THREE.MeshStandardMaterial({ color:0x4a3830, roughness:1, flatShading:true });
+      var farHill = new THREE.MeshStandardMaterial({ color:0x3e7d32, roughness:1, flatShading:true });
+      var farDune = new THREE.MeshStandardMaterial({ color:0xe3c878, roughness:1, flatShading:true });
+      function farCone(x,z,r,h,mat){
+        var m = new THREE.Mesh(new THREE.ConeGeometry(r,h,7), mat);
+        m.position.set(x, h/2-1.5, z); scene.add(m); return m;
+      }
+      function farDome(x,z,sx,sy,sz,mat){
+        var m = new THREE.Mesh(new THREE.SphereGeometry(1,14,10), mat);
+        m.scale.set(sx,sy,sz); m.position.set(x,-0.5,z); scene.add(m); return m;
+      }
+      farCone(-52,-84,30,34,farSnow); farCone(0,-94,38,44,farSnow); farCone(54,-82,28,30,farSnow);
+      farCone(-27,-68,20,22,farRock); farCone(31,-66,18,20,farSnow);
+      farCone(14,88,34,30,farDark); // 南の火山
+      var crater = new THREE.Mesh(new THREE.CylinderGeometry(5.5,7,1.2,10), decoMats.lava);
+      crater.position.set(14,27.6,88); scene.add(crater);
+      farDome(-80,-22,28,8,19,farHill); farDome(-86,26,24,6.5,17,farHill); // 西の丘
+      farDome(82,-16,26,6,17,farDune); farDome(88,32,22,5,15,farDune);     // 東の砂丘
       window.addEventListener('resize', onResize);
     }
     function onResize(){
@@ -1026,21 +1124,22 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     var lastRefreshAt = 0, refreshPending = false;
     function refreshWorld(force){
       var cx = Math.floor(P.pos.x), cy = Math.floor(P.pos.y), cz = Math.floor(P.pos.z);
-      if(!force && !refreshPending && cx===lastCenter.x && cy===lastCenter.y && cz===lastCenter.z) return;
+      var RR = renderRadius();
+      if(!force && !refreshPending && cx===lastCenter.x && cy===lastCenter.y && cz===lastCenter.z && RR===lastCenter.r) return;
       // 【フリーズ対策】全再構築は重い（約1万セル走査）ので最短40ms間隔に間引く。
       // 間引いた分は refreshPending を立て、毎フレームの呼び出しで後から実行する。
       var nowMs = performance.now();
       if(nowMs - lastRefreshAt < 40){ refreshPending = true; return; }
       refreshPending = false; lastRefreshAt = nowMs;
-      lastCenter = { x:cx, y:cy, z:cz };
+      lastCenter = { x:cx, y:cy, z:cz, r:RR };
       var n = 0, cap = WORLD_CAP, full = false;
       for(var y=cy+RENDER_UP; y>=cy-RENDER_DOWN && !full; y--){
-        for(var x=cx-RENDER_R; x<=cx+RENDER_R && !full; x++){
-          for(var z=cz-RENDER_R; z<=cz+RENDER_R; z++){
+        for(var x=cx-RR; x<=cx+RR && !full; x++){
+          for(var z=cz-RR; z<=cz+RR; z++){
             var b = blockAt(x,y,z); if(b===null) continue;
             // skip fully-buried blocks (all 6 neighbours solid) for perf
-            if(blockAt(x+1,y,z)!==null && blockAt(x-1,y,z)!==null && blockAt(x,y+1,z)!==null &&
-               blockAt(x,y-1,z)!==null && blockAt(x,y,z+1)!==null && blockAt(x,y,z-1)!==null) continue;
+            if(solidAt(x+1,y,z) && solidAt(x-1,y,z) && solidAt(x,y+1,z) &&
+               solidAt(x,y-1,z) && solidAt(x,y,z+1) && solidAt(x,y,z-1)) continue;
             if(n>=cap){ full = true; break; }
             dummy.position.set(x+0.5, y+0.5, z+0.5);
             dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix();
@@ -1053,8 +1152,20 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         }
       }
       worldMesh.count = n;
-      worldMesh.instanceMatrix.needsUpdate = true;
-      if(worldMesh.instanceColor) worldMesh.instanceColor.needsUpdate = true;
+      var ma = worldMesh.instanceMatrix;
+      if(ma.addUpdateRange){ ma.clearUpdateRanges(); ma.addUpdateRange(0, n*16); }
+      ma.needsUpdate = true;
+      if(worldMesh.instanceColor){
+        var ca = worldMesh.instanceColor;
+        if(ca.addUpdateRange){ ca.clearUpdateRanges(); ca.addUpdateRange(0, n*3); }
+        ca.needsUpdate = true;
+      }
+    }
+    function setHighlight(cell){
+      if(!hlBox) return;
+      if(!cell){ hlBox.visible = false; if(hlFill) hlFill.visible = false; return; }
+      hlBox.position.set(cell.x+0.5, cell.y+0.5, cell.z+0.5); hlBox.visible = true;
+      if(hlFill){ hlFill.position.copy(hlBox.position); hlFill.visible = true; }
     }
     function spawnParticles(x,y,z,colorHex,big){
       var c = new THREE.Color(colorHex);
@@ -1106,6 +1217,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function hideHpBar(){ if(hpBarSprite) hpBarSprite.visible = false; hpBarShownKey = ''; hpBarShownFrac = -1; }
     function updateTargetHud(b, cell, hp, hard, k){
       var frac = clamp(hp/hard, 0, 1);
+      $('targetBar').style.display = 'block';
       $('targetName').textContent = blockName(b, cell.y);
       $('targetHpNum').textContent = '耐久 ' + Math.max(0, Math.ceil(hp)) + ' / ' + hard;
       var bar = $('targetHp');
@@ -1122,11 +1234,18 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       squash: 0, digSquash: 0, walkT: 0, battery: 90, wasGrounded: true
     };
     var camYaw = Math.PI, camPitch = 0.3; // camPitch: 一人称の見下ろし角（+で下向き、-で上向き）
+    var EYE_H = 0.9; // 目の高さ（足元から）。v6で0.62→0.90に上げ、掘る場所と足元が見やすくなった。
+                     // 衝突の高さ0.78・1マス天井（底面+1.0）より下なので天井にめり込まない。
     var keys = {};
     var stick = { x:0, y:0, active:false };
     var digHeld = { front:false, down:false };
-    var digTimer = 0, curTarget = null, curTargetKey = '';
-    function solidAt(x,y,z){ return blockAt(x,y,z)!==null; }
+    var digTimer = 0, curTarget = null, curTargetKey = '', checkTimer = 0;
+    function solidAt(x,y,z){
+      // blockAt(x,y,z)!==null と同等。鉱石判定のハッシュを省いて高速化（描画・衝突で多用）
+      if(y>=0) return false;
+      if(!inWorld(x,z) || y<=-1500) return true; // 世界の外と底は岩盤
+      return !dugSet.has(key3(x,y,z));
+    }
     function collideAxis(axis){
       var hw = 0.31, h = 0.78;
       // 【フリーズ対策】旧実装は「速度の符号」で押し戻す方向を決め、走査範囲を
@@ -1171,25 +1290,6 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
     }
     function depthNow(){ return Math.max(0, Math.round(1.0 - P.pos.y)); }
-    function resolveCamPos(dx, dy, dz){
-      // プレイヤーの頭から希望カメラ位置へ向かい、固体ブロックに入る手前で止める。
-      // これがないと地下ではカメラが岩盤の中や地表の上に残り、穴もスライムも見えなくなる。
-      var hx = P.pos.x, hy = P.pos.y + 0.85, hz = P.pos.z;
-      var vx = dx-hx, vy = dy-hy, vz = dz-hz;
-      var dist = Math.sqrt(vx*vx + vy*vy + vz*vz);
-      if(dist < 0.001) return { x:hx, y:hy, z:hz };
-      var steps = Math.min(64, Math.max(1, Math.floor(dist/0.12))); // 走査回数に上限
-      var lx = hx, ly = hy, lz = hz;
-      for(var i=1;i<=steps;i++){
-        var t = i/steps;
-        var px = hx+vx*t, py = hy+vy*t, pz = hz+vz*t;
-        if(blockAt(Math.floor(px), Math.floor(py), Math.floor(pz)) !== null){
-          return { x:lx, y:ly, z:lz };
-        }
-        lx = px; ly = py; lz = pz;
-      }
-      return { x:dx, y:dy, z:dz };
-    }
     function updatePlayer(dt){
       var speed = 4.4 * SPEEDS[S.bootsLv||0][0];
       var ix = stick.x, iz = stick.y;
@@ -1242,24 +1342,25 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       playerLight.position.set(P.pos.x, P.pos.y+1.1, P.pos.z);
       playerLight.distance = lr * (0.35 + 0.65*battFrac);
       playerLight.intensity = 0.5 + 1.1*battFrac;
-      var depthDark = clamp(dNow/26, 0, 1);
+      var dCont = Math.max(0, 1.0 - P.pos.y); // 連続した深さ（霧・明るさが1mごとに跳ねないように）
+      var depthDark = clamp(dCont/26, 0, 1);
       ambLight.intensity = 0.75 - depthDark*0.52;
       sunLight.intensity = 0.9 - depthDark*0.85;
       var fogC = tmpColor.setHex(0x87b8e0);
-      if(dNow<=3){ // 地上ではバイオームごとに空の色も変わる
+      if(dCont<=3){ // 地上ではバイオームごとに空の色も変わる
         if(!_skyCols) _skyCols = BIOME_SKY.map(function(h){ return new THREE.Color(h); });
-        fogC.lerp(_skyCols[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))], 0.45*(1-dNow/3));
+        fogC.lerp(_skyCols[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))], 0.45*(1-dCont/3));
       }
       fogC.lerp(FOG_DARK, depthDark);
       scene.background.copy(fogC); scene.fog.color.copy(fogC);
-      scene.fog.near = 18 - depthDark*7; scene.fog.far = 46 - depthDark*20;
+      scene.fog.near = 26 - depthDark*15; scene.fog.far = 88 - depthDark*62;
       // 一人称カメラ：頭の位置にカメラを置き、向いている方向そのままを見る。
       // 三人称だと「どこを掘っているか」「足場がどうなっているか」が分かりにくかった。
       P.faceYaw = camYaw;
-      camera.position.set(P.pos.x, P.pos.y + 0.62, P.pos.z);
+      camera.position.set(P.pos.x, P.pos.y + EYE_H, P.pos.z);
       var cpF = Math.cos(camPitch);
       camera.lookAt(P.pos.x + Math.sin(camYaw)*cpF,
-                    P.pos.y + 0.62 - Math.sin(camPitch),
+                    P.pos.y + EYE_H - Math.sin(camPitch),
                     P.pos.z + Math.cos(camYaw)*cpF);
       // records (対戦ワールドでは記録を汚さない)
       if(!vsWorld && dNow > S.deepest){
@@ -1267,7 +1368,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         MILESTONES.forEach(function(ms){ if(prev<ms && dNow>=ms){ toast('🎉 マイルストーン達成！ 深さ '+ms+'m 到達', 'good'); SND.ach(); } });
         dirtySave = true;
       }
-      checkMissions(); checkAchs();
+      checkTimer -= dt;
+      if(checkTimer<=0){ checkTimer = 0.5; checkMissions(); checkAchs(); }
     }
     /* ---------------- digging ---------------- */
     function targetCell(down){
@@ -1279,13 +1381,25 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       return { x:fx+dx, y:y, z:fz+dz };
     }
     function viewTargetCell(){
-      // 一人称の視線の先にあるブロックを探す（目の位置から最大3.4mまで細かく走査、上限つき）。
-      // 「向いている先を掘る」感覚をはっきりさせるための要。
-      var ex = P.pos.x, ey = P.pos.y + 0.62, ez = P.pos.z;
+      // 一人称の視線の先にあるブロックをボクセルDDAで正確に探す（最大3.6m）。
+      // 等間隔サンプリングだとブロックの角で対象が点滅していた。
+      var ex = P.pos.x, ey = P.pos.y + EYE_H, ez = P.pos.z;
       var cp = Math.cos(camPitch);
       var dx = Math.sin(camYaw)*cp, dy = -Math.sin(camPitch), dz = Math.cos(camYaw)*cp;
-      for(var d=0.1; d<=3.4; d+=0.05){
-        var cx = Math.floor(ex+dx*d), cy = Math.floor(ey+dy*d), cz = Math.floor(ez+dz*d);
+      var cx = Math.floor(ex), cy = Math.floor(ey), cz = Math.floor(ez);
+      var stepX = dx>0?1:-1, stepY = dy>0?1:-1, stepZ = dz>0?1:-1;
+      var tdx = dx!==0 ? Math.abs(1/dx) : Infinity;
+      var tdy = dy!==0 ? Math.abs(1/dy) : Infinity;
+      var tdz = dz!==0 ? Math.abs(1/dz) : Infinity;
+      var tmx = dx!==0 ? ((dx>0 ? (cx+1-ex) : (ex-cx)) * tdx) : Infinity;
+      var tmy = dy!==0 ? ((dy>0 ? (cy+1-ey) : (ey-cy)) * tdy) : Infinity;
+      var tmz = dz!==0 ? ((dz>0 ? (cz+1-ez) : (ez-cz)) * tdz) : Infinity;
+      var t = 0;
+      for(var i=0;i<24;i++){
+        if(tmx<tmy && tmx<tmz){ cx+=stepX; t=tmx; tmx+=tdx; }
+        else if(tmy<tmz){ cy+=stepY; t=tmy; tmy+=tdy; }
+        else { cz+=stepZ; t=tmz; tmz+=tdz; }
+        if(t>3.6) return null;
         var b = blockAt(cx, cy, cz);
         if(b !== null){
           if(b === -1) return null; // 岩盤・世界の外は掘れない
@@ -1295,17 +1409,26 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       return null;
     }
     function updateAim(){
-      // 掘っていない時も照準の先のブロックを枠で示す（どこを掘るか一目で分かるように）
+      // 掘っていない時も照準の先のブロックを枠＋名前で示す（どこを掘るか一目で分かるように）
       if(digHeld.front || digHeld.down) return;
       var cell = viewTargetCell();
       var b = cell ? blockAt(cell.x, cell.y, cell.z) : null;
-      if(!cell || b===null || b===-1){ hlBox.visible = false; $('targetInfo').style.display='none'; hideHpBar(); return; }
-      hlBox.position.set(cell.x+0.5, cell.y+0.5, cell.z+0.5); hlBox.visible = true;
+      if(!cell || b===null || b===-1){
+        setHighlight(null); $('crosshair').classList.remove('on');
+        $('targetInfo').style.display='none'; hideHpBar(); return;
+      }
+      setHighlight(cell); $('crosshair').classList.add('on');
       var k = key3(cell.x, cell.y, cell.z);
+      $('targetInfo').style.display='block';
       if(blockHp[k]!=null){
-        $('targetInfo').style.display='block';
         updateTargetHud(b, cell, blockHp[k], blockHardness(b, cell.y), k);
-      } else { $('targetInfo').style.display='none'; hideHpBar(); }
+      } else {
+        // まだ掘っていないブロックは名前だけ（耐久バーは掘り始めてから）
+        $('targetName').textContent = blockName(b, cell.y);
+        $('targetHpNum').textContent = '';
+        $('targetBar').style.display = 'none';
+        hideHpBar();
+      }
     }
     function tryDig(dt){
       var down = digHeld.down, front = digHeld.front;
@@ -1313,8 +1436,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var cell = down ? targetCell(true) : viewTargetCell();
       var b = cell ? blockAt(cell.x, cell.y, cell.z) : null;
       curTarget = (b===null||b===-1) ? null : { cell:cell, b:b };
-      if(!curTarget){ $('targetInfo').style.display='none'; hideHpBar(); hlBox.visible = false; return; }
-      hlBox.position.set(cell.x+0.5, cell.y+0.5, cell.z+0.5); hlBox.visible = true;
+      if(!curTarget){ $('targetInfo').style.display='none'; hideHpBar(); setHighlight(null); $('crosshair').classList.remove('on'); return; }
+      setHighlight(cell); $('crosshair').classList.add('on');
       var k = key3(cell.x,cell.y,cell.z);
       var hard = blockHardness(b, cell.y);
       if(k!==curTargetKey){ curTargetKey = k; }
@@ -1340,11 +1463,11 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       SND.breakB();
       spawnParticles(x,y,z, b>=0&&b<100? ORES[b][5] : layerOfCell(y).col, true);
       if(vsWorld){ refreshWorld(true); return; } // 対戦中は記録・収集に影響させない
-      // 【フリーズ対策】掘るたびに掘削済みリスト全件をコピーしていたのをやめた。
-      // セーブへの反映は4秒ごとの自動保存（syncDugToSave）に任せる。
-      S.stats.dug++; dirtySave = true;
-      if(b>=0 && b<100){
-        collectOre(b);
+      // byMe===false は「ゲストが掘った」合図。ホストの統計・バッグには入れない
+      // （掘った本人が自分のセーブで受け取る。二重取り防止）
+      if(byMe !== false){
+        S.stats.dug++; dirtySave = true;
+        if(b>=0 && b<100) collectOre(b);
       }
       refreshWorld(true);
       if(mode==='coop'){
@@ -1367,6 +1490,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       dirtySave = true; updateHud();
     }
     function remoteBreak(x,y,z,b){
+      if(dugSet.has(key3(x,y,z))) return; // 自分で先に掘っていた分（楽観反映済み）
       dugSet.add(key3(x,y,z));
       spawnParticles(x,y,z, b>=0&&b<100? ORES[b][5] : layerOfCell(y).col, true);
       SND.breakB();
@@ -1423,13 +1547,15 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var total = 0; for(var k in S.bag) total += S.bag[k];
       $('bagNow').textContent = total; $('bagCap').textContent = BAGS[S.bagLv][0];
     }
+    var _hudCache = {};
+    function setText(id, v){ if(_hudCache[id]!==v){ _hudCache[id]=v; $(id).textContent=v; } }
     function updateHudFrame(){
       var d = depthNow();
-      $('depthNow').textContent = d;
-      $('depthBest').textContent = fmt(S.deepest);
-      if(d<=0) $('layerName').textContent = BIOMES[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))] + '（地上）';
-      else $('layerName').textContent = layerAt(Math.max(1,d)).name + '（深さ '+d+'m）';
-      $('battNow').textContent = Math.round(P.battery / BATTS[S.battLv][0] * 100);
+      setText('depthNow', String(d));
+      setText('depthBest', fmt(S.deepest));
+      if(d<=0) setText('layerName', BIOMES[biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z))] + '（地上）');
+      else setText('layerName', layerAt(Math.max(1,d)).name + '（深さ '+d+'m）');
+      setText('battNow', String(Math.round(P.battery / BATTS[S.battLv][0] * 100)));
     }
     function buildCompass(){
       var inner = $('compassInner'); inner.innerHTML='';
@@ -1444,7 +1570,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function updateCompass(){
       // view dir f=(sin(camYaw), cos(camYaw)); north = -Z. heading deg clockwise from north.
       var deg = (Math.atan2(Math.sin(camYaw), -Math.cos(camYaw)) * 180/Math.PI + 360) % 360;
-      var px = (deg/360)*480;
+      var px = Math.round((deg/360)*480); // 小数pxだと文字がにじんで震える
       $('compassInner').style.transform = 'translateX('+(-(480 + px) + 150 - 30)+'px)';
     }
     /* ============================================================
@@ -1499,6 +1625,10 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         if(e.code==='KeyJ' || e.code==='KeyZ') digHeld.front = true;
         if(e.code==='KeyK' || e.code==='KeyX') digHeld.down = true;
         if(e.code==='Space'){ doJump(); e.preventDefault(); }
+        if(e.code==='Escape'){
+          document.querySelectorAll('.sheet.open').forEach(function(sh){ sh.classList.remove('open'); });
+          $('dlg').classList.remove('open'); dlgCb = null;
+        }
         if(e.code==='KeyQ') camYaw += 0.35;
         if(e.code==='KeyE') camYaw -= 0.35;
       });
@@ -1731,12 +1861,13 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
        GAME START / LOOP
        ============================================================ */
     var mode = 'solo'; // solo | coop | versus
+    var inGame = false; // スロット画面では描画・更新を止める
     var dirtySave = false, saveTimer = 0, started = false, lastT = 0;
     var vsWorld = false;
     function syncDugToSave(){
       if(vsWorld) return;
       if(mode==='coop' && NET.role!=='host') return; // ゲストはホストの世界を自分のセーブに書かない
-      S.dug = Array.from(dugSet);
+      S.dug = dugToStrings(dugSet);
     }
     function startGame(slotIdx){
       if(!THREE_OK){
@@ -1753,10 +1884,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       if(S.bootsLv==null) S.bootsLv = 0;
       mode = 'solo'; vsWorld = false;
       WORLD_SEED = 2027 + (S.seed % 100000);
-      dugSet = new Set(S.dug || []);
+      dugSet = dugFromStrings(S.dug);
       blockHp = {};
       $('slotScreen').style.display = 'none';
       $('gameScreen').style.display = 'block';
+      inGame = true;
+      document.querySelectorAll('.sheet.open').forEach(function(sh){ sh.classList.remove('open'); });
       if(!started){
         initThree();
         particleGeo = new THREE.BoxGeometry(1,1,1);
@@ -1791,6 +1924,9 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       netLeave(true);
       if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
       mode = 'solo';
+      inGame = false;
+      $('vsHud').style.display = 'none';
+      document.querySelectorAll('.sheet.open').forEach(function(sh){ sh.classList.remove('open'); });
       $('gameScreen').style.display = 'none';
       $('slotScreen').style.display = 'block';
       renderSlots();
@@ -1798,9 +1934,13 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function loop(now){
       requestAnimationFrame(loop);
       var dt = Math.min(0.05, (now-lastT)/1000 || 0.016); lastT = now;
-      if(!S) return;
-      updatePlayer(dt);
-      tryDig(dt);
+      if(!S || !inGame) return;
+      var sheetOpen = document.querySelector('.sheet.open') !== null;
+      if(!sheetOpen){
+        var steps = Math.min(6, Math.max(1, Math.ceil(dt/0.0084)));
+        for(var si=0; si<steps; si++) updatePlayer(dt/steps);
+        tryDig(dt);
+      }
       updateAim();
       updateToolView(dt, now);
       refreshWorld(false);
@@ -1808,7 +1948,12 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       updateHudFrame();
       updateCompass();
       if(partnerMesh && NET.partnerPos){
-        partnerMesh.position.lerp(NET.partnerPos, 0.35);
+        partnerMesh.position.lerp(NET.partnerPos, 1 - Math.exp(-dt*14));
+        if(NET.partnerYaw != null){
+          var dyaw = NET.partnerYaw - partnerMesh.rotation.y;
+          while(dyaw>Math.PI) dyaw-=Math.PI*2; while(dyaw<-Math.PI) dyaw+=Math.PI*2;
+          partnerMesh.rotation.y += dyaw * (1 - Math.exp(-dt*14));
+        }
         var pb = partnerMesh.getObjectByName('body');
         if(pb){ var bt = Math.sin(now*0.003)*0.03; pb.scale.set(1+bt, 0.88+bt, 1+bt); }
       }
@@ -1848,7 +1993,8 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       peer:null, conn:null, role:null, mode:'coop', code:'',
       state:'idle', // idle | hosting | joining | connected | playing
       seq:0, seen:new Set(), pending:{}, resendTimer:null,
-      partnerPos:null, posTimer:0, partnerName:'', verMismatch:false,
+      partnerPos:null, partnerYaw:null, posTimer:0, partnerName:'', verMismatch:false,
+      session:0, // 接続試行の世代（古いタイマーが新しい接続を邪魔しないように）
       vs:{ goal:100, timeLeft:300, myDepth:0, rivalDepth:0, finished:false }
     };
     function netLog(msg){
@@ -1937,10 +2083,11 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     function netOnData(msg){
       if(!msg || typeof msg!=='object') return;
       if(msg.kind==='pos'){
+        if(![msg.x,msg.y,msg.z].every(function(v){ return typeof v==='number' && isFinite(v); })) return;
         if(!NET.partnerPos) NET.partnerPos = new THREE.Vector3();
-        NET.partnerPos.set(msg.x, msg.y, msg.z);
-        if(partnerMesh) partnerMesh.rotation.y = msg.f || 0;
-        if(mode==='versus'){ NET.vs.rivalDepth = msg.d||0; updateVsHud(); }
+        NET.partnerPos.set(clamp(msg.x,-40,40), clamp(msg.y,-1600,20), clamp(msg.z,-40,40));
+        NET.partnerYaw = (typeof msg.f==='number' && isFinite(msg.f)) ? msg.f : 0;
+        if(mode==='versus'){ NET.vs.rivalDepth = (typeof msg.d==='number' && isFinite(msg.d)) ? clamp(Math.round(msg.d),0,1500) : 0; updateVsHud(); }
         return;
       }
       if(msg.kind==='ack'){
@@ -1961,52 +2108,77 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
     }
     function handleCritical(type, d){
       if(type==='hello'){
-        NET.partnerName = d.name || '友達';
+        NET.partnerName = String(d.name || '友達').slice(0,12);
         if(d.ver !== GAME_VERSION){
           NET.verMismatch = true;
           $('verWarn').style.display = 'block';
-          netLog('バージョン不一致: 自分 v'+GAME_VERSION+' / 相手 v'+d.ver);
+          netLog('バージョン不一致: 自分 v'+GAME_VERSION+' / 相手 v'+d.ver+'（切断はしません）');
           toast('⚠️ 相手とバージョンが違います。開き直しを促してね', 'warn');
         } else netLog('バージョン一致 v'+GAME_VERSION);
+        if(NET.state==='playing' && !(mode==='versus' && NET.vs.finished)){
+          // プレイ中の再hello（再送ボタン等）で対戦・協力がリセットされないように無視する。
+          // ただし対戦終了後の再戦helloだけは受け付ける。
+          // start の到達保証は重要メッセージの再送（ACKまで）が担う。
+          netLog('プレイ中のhelloを無視（進行を守るため）');
+          return;
+        }
         if(NET.role==='host'){
           // ホストが開始を宣言（モードはホストの選択が正）
+          syncDugToSave(); // 自分の掘削を先にセーブへ（対戦ワールドで上書きしない）
           if(NET.mode==='versus') startVersusWorld(WORLD_SEED);
-          var payload = { mode:NET.mode, seed:WORLD_SEED, dug: Array.from(dugSet), goal:NET.vs.goal };
+          var payload = { mode:NET.mode, seed:WORLD_SEED, dug: dugToStrings(dugSet), goal:NET.vs.goal };
           netSendCritical('start', payload);
           beginOnlinePlay(NET.mode);
+        } else if(NET.role==='guest' && NET.conn && NET.conn.open){
+          // ホストの再送helloに応答して開始を促す（対戦後の再戦もこれで始まる）
+          netSendCritical('hello', { ver:GAME_VERSION, name:S.name, mode:NET.mode });
         }
       }
       else if(type==='start'){
-        if(NET.role==='guest'){
-          NET.mode = d.mode;
-          if(d.mode==='coop'){
+        if(NET.role==='guest' && (NET.state!=='playing' || (mode==='versus' && NET.vs.finished))){
+          NET.mode = (d.mode==='versus') ? 'versus' : 'coop';
+          NET.vs.goal = (typeof d.goal==='number' && d.goal>0) ? d.goal : 100;
+          syncDugToSave(); // 自分の世界の掘削を先にセーブへ（ホストの世界で上書きしない）
+          if(NET.mode==='coop'){
             vsWorld = false;
-            dugSet = new Set(d.dug || []);
+            dugSet = dugFromStrings(d.dug); // 範囲外・壊れた値は捨てる
             blockHp = {};
+            lastCenter = { x:1e9, y:1e9, z:1e9 };
             refreshWorld(true);
           } else {
-            startVersusWorld(d.seed);
+            startVersusWorld(typeof d.seed==='number' ? d.seed : WORLD_SEED);
           }
-          beginOnlinePlay(d.mode);
+          beginOnlinePlay(NET.mode);
         }
       }
       else if(type==='dig'){
-        if(mode==='coop' && NET.role==='guest') remoteBreak(d.x, d.y, d.z, d.b);
+        if(mode==='coop' && NET.role==='guest' && validCell(d.x,d.y,d.z)) remoteBreak(d.x, d.y, d.z, d.b);
       }
       else if(type==='digreq'){
-        if(mode==='coop' && NET.role==='host'){
+        if(mode==='coop' && NET.role==='host' && validCell(d.x,d.y,d.z)){
           var b = blockAt(d.x, d.y, d.z);
           if(b!==null && b!==-1){
-            breakBlock(d.x, d.y, d.z, b, false);
+            breakBlock(d.x, d.y, d.z, b, false); // ホスト権威で確定→digで全員に通知
           }
         }
       }
       else if(type==='vsfinish'){
         if(mode==='versus' && !NET.vs.finished){
           NET.vs.finished = true;
-          showVsResult(false, d.depth);
+          showVsResult(false, (typeof d.depth==='number' ? d.depth : 0));
         }
       }
+    }
+    function restoreOwnWorld(){
+      // オンラインの世界から自分のセーブの世界へ戻す（埋まっていたら脱出）
+      vsWorld = false;
+      WORLD_SEED = 2027 + (S.seed % 100000);
+      dugSet = dugFromStrings(S.dug);
+      blockHp = {};
+      lastCenter = { x:1e9, y:1e9, z:1e9 };
+      if(started) refreshWorld(true);
+      var fx = Math.floor(P.pos.x), fy = Math.floor(P.pos.y), fz = Math.floor(P.pos.z);
+      if(solidAt(fx,fy,fz) || solidAt(fx,fy+1,fz)) escapeEmbedded();
     }
     function beginOnlinePlay(m){
       mode = m;
@@ -2020,12 +2192,15 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       partnerMesh = makeSlime(SLOT_COLORS[pColor]);
       partnerMesh.add(makeNameSprite(NET.partnerName || '友達', '#ffe9a8'));
       partnerMesh.position.copy(P.pos).add(new THREE.Vector3(1.5,0,0));
+      NET.partnerPos = null; NET.partnerYaw = null; // 前の相手の位置を引きずらない
       scene.add(partnerMesh);
       if(m==='versus'){
+        NET.vs.matchId = (NET.vs.matchId||0) + 1;
         NET.vs.timeLeft = 300; NET.vs.finished = false; NET.vs.myDepth = 0; NET.vs.rivalDepth = 0;
         $('vsHud').style.display = 'block'; updateVsHud();
       } else {
-        $('vsHud').style.display = 'none';
+        $('vsHud').innerHTML = '🤝 協力プレイ中（同じ穴を一緒に掘っているよ）';
+        $('vsHud').style.display = 'block';
       }
       toast(m==='coop' ? '🤝 協力プレイ開始！' : '🏁 対戦開始！ 目標 '+NET.vs.goal+'m');
     }
@@ -2066,30 +2241,30 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       else if(win){ toast('🏁 勝ち！ 自分 '+depthNow()+'m ／ 相手 '+rivalDepth+'m', 'good'); SND.ach(); }
       else toast('🏁 相手の勝ち… 自分 '+depthNow()+'m ／ 相手 '+rivalDepth+'m', 'warn');
       netLog('対戦終了: '+(draw?'引き分け':(win?'勝ち':'負け')));
-      // 対戦ワールドを片付けて自分のセーブの世界に戻す
+      // 対戦ワールドを片付けて自分のセーブの世界に戻す（接続は維持）
+      var mid = NET.vs.matchId;
       setTimeout(function(){
-        if(mode==='versus'){
-          vsWorld = false;
-          WORLD_SEED = 2027 + (S.seed % 100000);
-          dugSet = new Set(S.dug || []);
+        if(mode==='versus' && NET.vs.matchId===mid){
+          restoreOwnWorld();
           P.pos.set(0.5, 1.0, 6.5); P.vel.set(0,0,0);
-          lastCenter = { x:1e9, y:1e9, z:1e9 };
-          refreshWorld(true);
           mode = 'solo';
+          if(NET.state==='playing'){
+            NET.state = 'connected';
+            setNetStatus('対戦終了', 'もう一度遊ぶ時は🌐通信の「再送」ボタンで再戦できるよ。終わる時は「切断して戻る」へ。', 'ok');
+          }
           toast('自分の発掘場に戻ったよ');
         }
       }, 4000);
     }
     function onNetDisconnect(){
       NET.state = 'idle';
+      NET.pending = {}; NET.partnerPos = null; NET.partnerYaw = null;
+      if(NET.resendTimer){ clearInterval(NET.resendTimer); NET.resendTimer = null; }
       if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
-      if(mode==='versus'){ $('vsHud').style.display='none'; }
+      $('vsHud').style.display = 'none';
       if(mode!=='solo'){
-        vsWorld = false;
-        WORLD_SEED = 2027 + (S.seed % 100000);
-        dugSet = new Set(S.dug || []);
-        lastCenter = { x:1e9, y:1e9, z:1e9 };
-        if(started) refreshWorld(true);
+        if(mode==='coop' && NET.role==='host') syncDugToSave(); // 協力で掘った分を自分のセーブへ
+        restoreOwnWorld();
         mode = 'solo';
       }
       setNetStatus('切断されました', '相手との接続が終わったよ。もう一度ルームを作る／参加すると遊べるよ。', 'wait');
@@ -2097,19 +2272,24 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       toast('通信が切断されました', 'warn');
     }
     function netLeave(silent){
+      NET.session++; // 古い接続試行のタイマーを無効化
       try{ if(NET.conn) NET.conn.close(); }catch(e){}
       try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
       NET.conn = null; NET.peer = null; NET.role = null; NET.state='idle';
       NET.pending = {}; NET.seen.clear(); NET.seq = 0;
+      NET.partnerPos = null; NET.partnerYaw = null; NET.verMismatch = false;
+      $('verWarn').style.display = 'none';
       if(NET.resendTimer){ clearInterval(NET.resendTimer); NET.resendTimer = null; }
       if(!silent){
         setNetStatus('未接続', '友達と一緒に掘ったり、深さ競争ができるよ。', 'wait');
         $('netRoom').style.display = 'none'; $('netHome').style.display = 'block';
       }
     }
-    function netHost(){
+    function netHost(isRetry){
       if(typeof Peer==='undefined'){ toast('通信ライブラリを読み込めなかったよ。ネット接続を確認して開き直してね', 'warn'); return; }
       netLeave(true);
+      if(!isRetry) NET.hostRetry = 0;
+      var sess = NET.session;
       NET.role = 'host'; NET.mode = netPickedMode;
       NET.code = randCode();
       setNetStatus('ルーム作成中…', 'コードを用意しているよ', 'wait');
@@ -2124,7 +2304,14 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         setNetStatus('相手を待っています…', '友達にコード「'+NET.code+'」を教えて、参加してもらおう', 'wait');
         netLog('ルーム作成完了 code='+NET.code);
       });
-      NET.peer.on('connection', function(conn){ netLog('相手が接続してきた'); netSetupConn(conn); });
+      NET.peer.on('connection', function(conn){
+        if(NET.state==='playing' && NET.conn && NET.conn.open){
+          netLog('プレイ中のため、新しい接続を受け付けませんでした');
+          conn.on('open', function(){ try{ conn.close(); }catch(e){} });
+          return;
+        }
+        netLog('相手が接続してきた'); netSetupConn(conn);
+      });
       NET.peer.on('error', function(err){
         var et = err && err.type ? err.type : '';
         netLog('Peerエラー: '+(et || err));
@@ -2134,7 +2321,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
           if(NET.hostRetry <= 3){
             netLog('コードが重なったので、新しいコードでルームを作り直します（'+NET.hostRetry+'回目）');
             setNetStatus('ルームを作り直しています…', 'コードが重なったので、別のコードで作り直しているよ', 'wait');
-            setTimeout(function(){ if(NET.role==='host' && NET.state!=='playing') netHost(); }, 700);
+            setTimeout(function(){ if(sess===NET.session && NET.role==='host' && NET.state!=='playing') netHost(true); }, 700);
           } else {
             setNetStatus('ルームを作れなかった…', '何度もコードが重なったよ。少し待ってから、もう一度「ルームを作る」を押してね。', 'wait');
           }
@@ -2154,6 +2341,7 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
       var code = ($('joinCode').value || '').trim().toUpperCase();
       if(code.length!==4){ toast('4文字のコードを入れてね', 'warn'); return; }
       netLeave(true);
+      var sess = NET.session;
       NET.role = 'guest'; NET.mode = netPickedMode; NET.code = code;
       setNetStatus('接続中…', 'ルーム「'+code+'」に接続しているよ', 'wait');
       $('netHome').style.display = 'none'; $('netRoom').style.display = 'block';
@@ -2168,13 +2356,13 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         netSetupConn(conn);
         netLog('ホストへ接続要求を送信');
         setTimeout(function(){
-          if(NET.state!=='playing' && NET.conn && !NET.conn.open){
+          if(sess===NET.session && NET.state!=='playing' && NET.conn && !NET.conn.open){
             setNetStatus('接続中…（時間がかかっています）', '友達がルームを開いているか、コードが合っているか確認してね。「再送」ボタンも試せるよ。', 'wait');
           }
         }, 12000);
         setTimeout(function(){
           // 開かないままなら、黙って固まらず自動でもう一度だけ接続し直す
-          if(NET.role==='guest' && NET.state!=='playing' && NET.peer && !NET.peer.destroyed && (!NET.conn || !NET.conn.open)){
+          if(sess===NET.session && NET.role==='guest' && NET.state!=='playing' && NET.peer && !NET.peer.destroyed && (!NET.conn || !NET.conn.open)){
             netLog('接続が開かないため、自動でもう一度接続します');
             setNetStatus('接続し直しています…', 'ホストへの接続を自動でもう一度試しているよ。そのまま待ってね。', 'wait');
             var conn2 = NET.peer.connect(PEER_PREFIX + code, { reliable: true });
@@ -2203,29 +2391,46 @@ padding:10px 12px; font-size:13.5px; font-weight:700; line-height:1.55; margin-b
         b.classList.add('on'); netPickedMode = b.getAttribute('data-mode'); SND.click();
       });
     });
-    $('btnHost').addEventListener('click', function(){ SND.click(); ac(); netHost(); });
+    $('btnHost').addEventListener('click', function(){ SND.click(); ac(); netHost(false); });
     $('btnJoin').addEventListener('click', function(){ SND.click(); ac(); netJoin(); });
     $('joinCode').addEventListener('input', function(){ this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
     $('btnResend').addEventListener('click', function(){
       SND.click();
       var keys = Object.keys(NET.pending);
-      if(keys.length){ keys.forEach(function(k){ netSendRaw(NET.pending[k]); }); netLog('手動再送: '+keys.length+'件'); }
-      if(NET.conn && NET.conn.open){ netSendCritical('hello', { ver:GAME_VERSION, name:S.name, mode:NET.mode }); netLog('手動再送: hello'); }
+      if(keys.length){ keys.forEach(function(k){ netSendRaw(NET.pending[k]); }); netLog('手動再送: 未確認 '+keys.length+'件'); }
+      if(NET.state==='playing'){
+        toast(keys.length ? '🔄 未確認メッセージを再送したよ' : '接続中だよ（再送するものはないよ）');
+        return;
+      }
+      if(NET.conn && NET.conn.open){
+        netSendCritical('hello', { ver:GAME_VERSION, name:S.name, mode:NET.mode });
+        netLog('手動再送: hello（開始/再戦の合図）');
+        toast('🔄 再送したよ');
+      }
       else if(NET.role==='guest'){ netLog('手動再送: 再接続を試みます'); netJoin(); }
-      else netLog('手動再送: まだ相手が来ていない');
-      toast('🔄 再送したよ');
+      else { netLog('手動再送: まだ相手が来ていない'); toast('まだ相手が来ていないよ。コードを教えて待ってね'); }
+    });
+    $('btnCopyCode').addEventListener('click', function(){
+      SND.click();
+      var code = NET.code || $('roomCodeView').textContent;
+      function done(){ toast('📋 コード「'+code+'」をコピーしたよ'); }
+      function fail(){ toast('コピーできなかった…コードは「'+code+'」だよ', 'warn'); }
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(code).then(done, fail);
+        } else fail();
+      }catch(e){ fail(); }
     });
     $('btnLeave').addEventListener('click', function(){
-      SND.click(); netLeave(false); onNetDisconnectVisualOnly();
+      SND.click();
+      var wasHostCoop = (mode==='coop' && NET.role==='host');
+      netLeave(false); onNetDisconnectVisualOnly(wasHostCoop);
     });
-    function onNetDisconnectVisualOnly(){
+    function onNetDisconnectVisualOnly(wasHostCoop){
       if(partnerMesh){ scene.remove(partnerMesh); partnerMesh = null; }
       if(mode!=='solo'){
-        vsWorld = false;
-        WORLD_SEED = 2027 + (S.seed % 100000);
-        dugSet = new Set(S.dug || []);
-        lastCenter = { x:1e9, y:1e9, z:1e9 };
-        if(started) refreshWorld(true);
+        if(wasHostCoop) syncDugToSave();
+        restoreOwnWorld();
         mode = 'solo';
       }
       $('vsHud').style.display = 'none';
